@@ -164,3 +164,19 @@ func MigrationsNoColumnDefaults() check.Rule {
 		},
 	}
 }
+
+// MigrationsNoAppImports reports a migration that imports a package of the
+// application.
+func MigrationsNoAppImports() check.Rule {
+	return check.Rule{
+		Name:  "migrations/no-app-imports",
+		Scope: []string{migrationsPattern},
+		Check: func(pass *check.Pass) {
+			for _, spec := range imports(pass) {
+				if imported := check.ImportPath(spec); pass.Inside(imported) {
+					pass.Reportf(spec.Pos(), "migration should not import %s", imported)
+				}
+			}
+		},
+	}
+}

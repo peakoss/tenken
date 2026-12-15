@@ -52,9 +52,16 @@ func (m MigrationRules) NoColumnDefaults() MigrationRules {
 	return MigrationRules{m.add(rules.MigrationsNoColumnDefaults())}
 }
 
+// NoAppImports adds migrations/no-app-imports: a migration imports none of
+// the packages of the application, so it does years later what it did on the
+// first day, whatever happened to the models since.
+func (m MigrationRules) NoAppImports() MigrationRules {
+	return MigrationRules{m.add(rules.MigrationsNoAppImports())}
+}
+
 // All adds every built-in rule of the chain.
 func (m MigrationRules) All() MigrationRules {
-	all := Migrations().NoMalformedNames().NoMisorderedMigrations().NoUnregisteredMigrations().NoColumnDefaults()
+	all := Migrations().NoMalformedNames().NoMisorderedMigrations().NoUnregisteredMigrations().NoColumnDefaults().NoAppImports()
 
 	return MigrationRules{m.with(all.rules...)}
 }
