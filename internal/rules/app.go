@@ -53,6 +53,13 @@ func AppNoExit() check.Rule {
 		"os.Exit", "log.Fatal", "log.Fatalf", "log.Fatalln"))
 }
 
+// AppNoBackgroundContext reports a context that code outside main starts
+// itself.
+func AppNoBackgroundContext() check.Rule {
+	return outsideMain(NoUsesOf("app/no-background-context", "should pass on the caller's context instead of calling %s",
+		"context.Background", "context.TODO"))
+}
+
 func outsideMain(rule check.Rule) check.Rule {
 	rule.Except = []string{"."}
 

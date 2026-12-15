@@ -42,6 +42,13 @@ func (a AppRules) NoExit() AppRules {
 	return AppRules{a.add(rules.AppNoExit())}
 }
 
+// NoBackgroundContext adds app/no-background-context: nothing outside main
+// calls context.Background or context.TODO. Code passes on the context it
+// was given, which carries the request, its transaction and its deadline.
+func (a AppRules) NoBackgroundContext() AppRules {
+	return AppRules{a.add(rules.AppNoBackgroundContext())}
+}
+
 // NoCallsTo adds a rule that nothing calls the functions and methods, written
 // as their import path and name: "database/sql.Open" or
 // "net/http.Request.FormValue". It is [PackageRules.NoCallsTo] for every
@@ -67,7 +74,7 @@ func (a AppRules) NoImportsOf(paths ...string) AppRules {
 // All adds every built-in rule of the chain.
 func (a AppRules) All() AppRules {
 	all := App().NoInit().
-		NoWallClock().NoSleep().NoPrint().NoExit()
+		NoWallClock().NoSleep().NoPrint().NoExit().NoBackgroundContext()
 
 	return AppRules{a.with(all.rules...)}
 }
