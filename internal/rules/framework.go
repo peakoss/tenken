@@ -21,6 +21,7 @@ const (
 	modelsPattern     = "./models/..."
 	policiesPattern   = "./policies/..."
 	routesPattern     = "./routes/..."
+	testsPattern      = "./tests/..."
 )
 
 // What the rules look for in Laravel Go. A rule names the symbols it
