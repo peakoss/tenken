@@ -36,6 +36,12 @@ func (a AppRules) NoPrint() AppRules {
 	return AppRules{a.add(rules.AppNoPrint())}
 }
 
+// NoExit adds app/no-exit: nothing outside main calls os.Exit or log.Fatal,
+// a function returns an error.
+func (a AppRules) NoExit() AppRules {
+	return AppRules{a.add(rules.AppNoExit())}
+}
+
 // NoCallsTo adds a rule that nothing calls the functions and methods, written
 // as their import path and name: "database/sql.Open" or
 // "net/http.Request.FormValue". It is [PackageRules.NoCallsTo] for every
@@ -61,7 +67,7 @@ func (a AppRules) NoImportsOf(paths ...string) AppRules {
 // All adds every built-in rule of the chain.
 func (a AppRules) All() AppRules {
 	all := App().NoInit().
-		NoWallClock().NoSleep().NoPrint()
+		NoWallClock().NoSleep().NoPrint().NoExit()
 
 	return AppRules{a.with(all.rules...)}
 }

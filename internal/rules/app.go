@@ -47,6 +47,12 @@ func AppNoPrint() check.Rule {
 		"fmt.Print", "fmt.Printf", "fmt.Println", "print", "println", "runtime/debug.PrintStack", "runtime.Breakpoint")
 }
 
+// AppNoExit reports a call that ends the process outside main.
+func AppNoExit() check.Rule {
+	return outsideMain(NoUsesOf("app/no-exit", "should return an error instead of calling %s",
+		"os.Exit", "log.Fatal", "log.Fatalf", "log.Fatalln"))
+}
+
 func outsideMain(rule check.Rule) check.Rule {
 	rule.Except = []string{"."}
 
