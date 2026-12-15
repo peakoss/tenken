@@ -72,6 +72,14 @@ func AppNoExec() check.Rule {
 	return NoUsesOf("app/no-exec", "should use go.laravel.com/process instead of %s", "os/exec.Command", "os/exec.CommandContext")
 }
 
+// AppNoWeakCrypto reports an import of a broken hash or cipher.
+func AppNoWeakCrypto() check.Rule {
+	rule := NoImportsOf("app/no-weak-crypto", nil, "crypto/md5", "crypto/sha1", "crypto/des", "crypto/rc4")
+	rule.Hint = "use crypto/sha256, or hash/fnv when it only compares values"
+
+	return rule
+}
+
 func outsideMain(rule check.Rule) check.Rule {
 	rule.Except = []string{"."}
 

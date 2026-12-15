@@ -62,6 +62,14 @@ func (a AppRules) NoExec() AppRules {
 	return AppRules{a.add(rules.AppNoExec())}
 }
 
+// NoWeakCrypto adds app/no-weak-crypto: nothing imports crypto/md5,
+// crypto/sha1, crypto/des or crypto/rc4. A hash that must be secure is
+// crypto/sha256. One that only compares values, such as settings before and
+// after, is hash/fnv, or hash/maphash within one process.
+func (a AppRules) NoWeakCrypto() AppRules {
+	return AppRules{a.add(rules.AppNoWeakCrypto())}
+}
+
 // NoCallsTo adds a rule that nothing calls the functions and methods, written
 // as their import path and name: "database/sql.Open" or
 // "net/http.Request.FormValue". It is [PackageRules.NoCallsTo] for every
@@ -87,7 +95,8 @@ func (a AppRules) NoImportsOf(paths ...string) AppRules {
 // All adds every built-in rule of the chain.
 func (a AppRules) All() AppRules {
 	all := App().NoInit().
-		NoWallClock().NoSleep().NoPrint().NoExit().NoBackgroundContext().NoHTTPClient().NoExec()
+		NoWallClock().NoSleep().NoPrint().NoExit().NoBackgroundContext().NoHTTPClient().NoExec().
+		NoWeakCrypto()
 
 	return AppRules{a.with(all.rules...)}
 }
