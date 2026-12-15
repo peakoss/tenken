@@ -20,9 +20,15 @@ func (r RouteRules) NoUnknownNames() RouteRules {
 	return RouteRules{r.add(rules.RoutesNoUnknownNames())}
 }
 
+// OnlyImportedByBootstrap adds routes/only-imported-by-bootstrap: only
+// bootstrap imports the routes.
+func (r RouteRules) OnlyImportedByBootstrap() RouteRules {
+	return RouteRules{r.add(rules.RoutesOnlyImportedByBootstrap())}
+}
+
 // All adds every built-in rule of the chain.
 func (r RouteRules) All() RouteRules {
-	return RouteRules{r.with(Routes().NoUnknownNames().rules...)}
+	return RouteRules{r.with(Routes().NoUnknownNames().OnlyImportedByBootstrap().rules...)}
 }
 
 // Hint adds a hint, such as what to use instead, to what the rules added by

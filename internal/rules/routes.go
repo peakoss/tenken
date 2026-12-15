@@ -40,6 +40,12 @@ func RoutesNoUnknownNames() check.Rule {
 	}
 }
 
+// RoutesOnlyImportedByBootstrap reports a package that imports the routes and
+// is not bootstrap.
+func RoutesOnlyImportedByBootstrap() check.Rule {
+	return OnlyImportedBy("routes/only-imported-by-bootstrap", []string{routesPattern}, "bootstrap", routesPattern, bootstrapPattern)
+}
+
 // routeNames returns the names of the routes, and false when a name isn't a
 // constant, so the rule can't know every name.
 func routeNames(run *check.Run) ([]string, bool) {
