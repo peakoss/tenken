@@ -64,3 +64,18 @@ func ActionsNoMissingContext() check.Rule {
 		},
 	}
 }
+
+// ActionsNoMissingError reports an action that does not return an error last.
+func ActionsNoMissingError() check.Rule {
+	return check.Rule{
+		Name:  "actions/no-missing-error",
+		Scope: []string{actionsPattern},
+		Check: func(pass *check.Pass) {
+			for _, function := range check.ExportedFunctions(pass.Pkg) {
+				if results := function.Signature().Results(); results.Len() == 0 || !check.IsError(results.At(results.Len()-1).Type()) {
+					pass.Reportf(function.Pos(), "action %s should return an error as its last result", function.Name())
+				}
+			}
+		},
+	}
+}

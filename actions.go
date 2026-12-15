@@ -36,9 +36,15 @@ func (a ActionRules) NoMissingContext() ActionRules {
 	return ActionRules{a.add(rules.ActionsNoMissingContext())}
 }
 
+// NoMissingError adds actions/no-missing-error: every action returns an error
+// as its last result, so the caller learns that nothing changed.
+func (a ActionRules) NoMissingError() ActionRules {
+	return ActionRules{a.add(rules.ActionsNoMissingError())}
+}
+
 // All adds every built-in rule of the chain.
 func (a ActionRules) All() ActionRules {
-	all := Actions().OnlyFunctions().NoSubpackages().NoMissingContext()
+	all := Actions().OnlyFunctions().NoSubpackages().NoMissingContext().NoMissingError()
 
 	return ActionRules{a.with(all.rules...)}
 }
