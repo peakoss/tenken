@@ -72,9 +72,19 @@ func (h HandlerRules) NoSideEffects() HandlerRules {
 	return HandlerRules{h.add(rules.HandlersNoSideEffects())}
 }
 
+// NoUnvalidatedInput adds handlers/no-unvalidated-input: a handler reads what
+// a user sent through r.Validate and r.Query alone, into a form with a Rules
+// method. FormValue and the other readers of the standard library, r.Bind,
+// r.JSON, r.PeekBody and URL.Query validate nothing, and neither does a form
+// without rules.
+func (h HandlerRules) NoUnvalidatedInput() HandlerRules {
+	return HandlerRules{h.add(rules.HandlersNoUnvalidatedInput())}
+}
+
 // All adds every built-in rule of the chain.
 func (h HandlerRules) All() HandlerRules {
-	all := Handlers().OnlyResourceNames().NoUnauthorizedChanges().NoValidationBeforeAuthorization().NoMassAssignment().NoMultipleActions().NoSideEffects()
+	all := Handlers().OnlyResourceNames().NoUnauthorizedChanges().NoValidationBeforeAuthorization().NoMassAssignment().
+		NoUnvalidatedInput().NoMultipleActions().NoSideEffects()
 
 	return HandlerRules{h.with(all.rules...)}
 }

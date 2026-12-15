@@ -66,6 +66,12 @@ var readers = map[check.Symbol]reader{
 	{Pkg: webPath, Name: "Request.JSONInto"}:        {fills: 0, input: true},
 }
 
+// fields reports whether a call of the reader passes rules of its own, as
+// r.ValidateInto(&form, rule.Field(...)) does, after the value it fills.
+func (r reader) fields(call *ast.CallExpr) bool {
+	return r.fills != typeArgument && len(call.Args) > r.fills+1
+}
+
 var readerSymbols = slices.SortedFunc(maps.Keys(readers), check.Symbol.Compare)
 
 func (r reader) filled(info *types.Info, ident *ast.Ident, call *ast.CallExpr) types.Type {

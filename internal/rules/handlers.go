@@ -8,6 +8,18 @@ import (
 	"go.peakoss.com/tenken/internal/check"
 )
 
+// rawInputs are the calls and fields that read what a user sent without
+// validating it.
+var rawInputs = check.Symbols(map[string][]string{
+	"net/http": {
+		"Request.FormValue", "Request.PostFormValue", "Request.FormFile",
+		"Request.ParseForm", "Request.ParseMultipartForm", "Request.MultipartReader",
+		"Request.Form", "Request.PostForm", "Request.MultipartForm", "Request.Body",
+	},
+	"net/url": {"URL.Query"},
+	webPath:   {"Request.Bind", "Request.BindInto", "Request.JSON", "Request.JSONInto", "Request.PeekBody"},
+})
+
 // HandlersOnlyResourceNames reports an exported function under handlers that
 // has none of the names, or not the signature of a handler.
 func HandlersOnlyResourceNames(names []string) check.Rule {
@@ -96,6 +108,30 @@ func HandlersNoSideEffects() check.Rule {
 		Needs: changes,
 		Check: func(pass *check.Pass) {
 			denyUses(pass, changes, "%s should be called from an action, not from a handler")
+		},
+	}
+}
+
+// HandlersNoUnvalidatedInput reports a handler that reads input without
+// validating it, or into a form without rules.
+func HandlersNoUnvalidatedInput() check.Rule {
+	return check.Rule{
+		Name:  "handlers/no-unvalidated-input",
+		Scope: []string{handlersPattern, routesPattern},
+		Needs: slices.Concat(rawInputs, readerSymbols),
+		Check: func(pass *check.Pass) {
+			denyUses(pass, rawInputs, "should use r.Validate or r.Query instead of %s")
+			pass.Calls(func(c check.Call) {
+				reader, reads := readers[c.Symbol]
+				if !reads || !reader.validates || reader.fields(c.Expr) {
+					return
+				}
+				form := reader.filled(pass.TypesInfo, c.Ident, c.Expr)
+				if form == nil || check.Method(valueType(form), "Rules") != nil {
+					return
+				}
+				pass.Reportf(c.Ident.Pos(), "%s should have a Rules method", check.TypeString(valueType(form)))
+			})
 		},
 	}
 }
