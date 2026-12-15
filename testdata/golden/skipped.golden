@@ -1,0 +1,56 @@
+== database/no-unknown-tables
+skipped: a migration creates a table whose name isn't a constant, at database/migrations/2026_12_01_080000_create_tags_table.go:12
+
+== handlers/only-resource-names
+skipped: no package in ./handlers/...
+
+== handlers/only-imported-by-routes
+skipped: no package in ./handlers/...
+
+== policies/only-abilities
+skipped: no package in ./policies/...
+
+== policies/no-upward-imports
+skipped: no package in ./policies/...
+
+== events/no-upward-imports
+skipped: no package in ./events/...
+
+== listeners/no-unregistered-listeners
+skipped: no package in ./listeners
+
+== listeners/no-http
+skipped: no package in ./listeners/...
+
+== routes/no-unknown-names
+skipped: a route's name isn't a constant, so the rule can't know every name
+
+== inertia/no-unknown-pages
+skipped: no resources/js/pages directory
+
+== views/no-unknown-views
+skipped: no resources/views directory
+
+== actions/only-functions
+skipped: no package in ./actions/...
+
+== actions/no-subpackages
+skipped: no package in ./actions/...
+
+== actions/no-missing-context
+skipped: no package in ./actions/...
+
+== actions/no-missing-error
+skipped: no package in ./actions/...
+
+== actions/no-http
+skipped: no package in ./actions/...
+
+== actions/no-partial-writes
+skipped: no package in ./actions/...
+
+== custom/skipped
+skipped: nothing to check in app
+
+== custom/out-of-scope
+skipped: no package in ./billing/...

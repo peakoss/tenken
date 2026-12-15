@@ -1,0 +1,250 @@
+== migrations/no-malformed-names
+database/migrations/migrations.go:20: migration name "2026_12_02_080000_make_labels_table" should start with one of: add, backfill, change, create, drop, index, rename
+database/migrations/migrations.go:25: migration name "create_drafts_table" should have the form yyyy_mm_dd_hhmmss_verb_what
+
+== migrations/no-misordered-migrations
+database/migrations/migrations.go:23: migration "2026_11_11_080000_add_views_to_posts_table" should be listed before "2026_12_04_080000_add_slug_to_posts_table"
+database/migrations/migrations.go:24: migration "2026_11_10_120000_create_posts_table" is listed twice
+
+== migrations/no-unregistered-migrations
+database/migrations/2026_12_07_080000_create_archives_table.go:9: migration "2026_12_07_080000_create_archives_table" is not listed in migrations.All
+database/migrations/migrations.go:21: createPostsTable should be declared in 2026_12_03_080000_create_articles_table.go, not 2026_11_10_120000_create_posts_table.go
+database/migrations/migrations.go:21: createPostsTable should be named createArticlesTable, after its migration
+database/migrations/migrations.go:22: migration "2026_12_04_080000_add_slug_to_posts_table" should run a function declared in 2026_12_04_080000_add_slug_to_posts_table.go
+
+== migrations/only-one-table
+database/migrations/0001_01_01_000000_create_users_table.go:24: migration should change one table: move session.CreateTable to a migration of its own
+database/migrations/2026_11_10_130000_create_comments_table.go:25: migration should change one table: move "posts" to a migration of its own
+
+== migrations/no-column-defaults
+database/migrations/2026_11_10_120000_create_posts_table.go:13: migration should not set a column default with Default
+database/migrations/2026_11_10_120000_create_posts_table.go:15: migration should not set a column default with UseCurrent
+database/migrations/2026_11_10_120000_create_posts_table.go:15: migration should not set a column default with UseCurrentOnUpdate
+database/migrations/2026_12_01_090000_add_status_to_posts_table.go:10: migration should not set a column default in SQL
+
+== migrations/no-app-imports
+database/migrations/2026_11_10_130000_create_comments_table.go:8: migration should not import app/models
+
+== database/no-unknown-tables
+actions/tables.go:21: no migration creates table "legacy_orders"
+actions/tables.go:24: no migration creates table "audit_log"
+actions/tables.go:36: no migration creates table "comment"
+actions/tables.go:39: no migration creates table "tags"
+models/integration.go:11: no migration creates table "integrations" of model Integration
+models/tag.go:4: no migration creates table "tags" of model Tag
+models/user.go:20: no migration creates join table "team_users" of relationship teams
+
+== models/no-exposed-secrets
+models/integration.go:14: Integration.APIToken is a secret and should be tagged json:"-"
+models/integration.go:16: Integration.Notes is encrypted and should be tagged json:"-"
+models/user.go:16: User.Password is a secret and should be tagged json:"-"
+
+== models/no-upward-imports
+models/integration.go:6: models should not import app/services
+
+== handlers/only-resource-names
+handlers/api/api.go:5: exported func Item should be named one of: Index, Create, Store, Show, Edit, Update, Destroy
+handlers/api/posts/posts.go:11: exported func Publish should be named one of: Index, Create, Store, Show, Edit, Update, Destroy
+handlers/posts/publish.go:8: exported func Publish should be named one of: Index, Create, Store, Show, Edit, Update, Destroy
+handlers/posts/publish.go:13: exported func PerPage should be named one of: Index, Create, Store, Show, Edit, Update, Destroy
+handlers/reactions/reactions.go:12: func Store should have signature func(*web.Request) *web.Response
+handlers/reactions/reactions.go:17: func Destroy should have signature func(*web.Request) *web.Response
+
+== handlers/no-unauthorized-changes
+handlers/api/posts/posts.go:13: Publish calls model.Create without calling auth.Authorize first
+handlers/archives/archives.go:55: Destroy calls actions.DeletePost after an auth.Authorize that only runs in a branch
+handlers/comments/comments.go:20: Store calls model.Create without calling auth.Authorize first
+handlers/drafts/drafts.go:22: Store calls actions.PublishPost without calling auth.Authorize first
+handlers/drafts/drafts.go:36: Update calls actions.PublishPost before auth.Authorize
+handlers/drafts/drafts.go:60: Destroy calls actions.DeletePost after an auth.Authorize that only runs in a branch
+handlers/drafts/drafts.go:74: result of auth.Authorize call not used
+handlers/drafts/drafts.go:75: result of auth.Authorize call not used
+handlers/drafts/drafts.go:86: Create calls actions.PublishPost without calling auth.Authorize first
+handlers/drafts/drafts.go:104: Index calls model.Builder.Delete without calling auth.Authorize first
+handlers/reviews/reviews.go:21: result of auth.Authorize call not used
+handlers/reviews/reviews.go:41: result of auth.Authorize call not used
+routes/api.go:27: route handler calls actions.PublishPost without calling auth.Authorize first
+routes/api.go:58: destroy calls actions.DeletePost without calling auth.Authorize first
+
+== handlers/no-validation-before-authorization
+handlers/posts/posts.go:33: Store calls web.Request.Validate before auth.Authorize
+
+== handlers/no-mass-assignment
+handlers/profile/profile.go:22: web.Request.Validate fills the model models.User from the request: validate into a form instead
+handlers/profile/profile.go:25: web.Request.Bind fills the model models.User from the request: validate into a form instead
+handlers/profile/profile.go:29: web.Request.JSONInto fills the model models.User from the request: validate into a form instead
+
+== handlers/no-unvalidated-input
+handlers/api/posts/posts.go:12: should use r.Validate or r.Query instead of http.Request.FormValue
+handlers/profile/profile.go:22: models.User should have a Rules method
+handlers/profile/profile.go:25: should use r.Validate or r.Query instead of web.Request.Bind
+handlers/profile/profile.go:29: should use r.Validate or r.Query instead of web.Request.JSONInto
+handlers/profile/profile.go:34: profile.Name should have a Rules method
+handlers/profile/profile.go:37: models.PostAttributes should have a Rules method
+handlers/publications/publications.go:50: publications.PublishRequest should have a Rules method
+handlers/publications/publications.go:69: publications.PublishRequest should have a Rules method
+handlers/terms/terms.go:8: should use r.Validate or r.Query instead of url.URL.Query
+handlers/welcome/welcome.go:9: should use r.Validate or r.Query instead of http.Request.FormValue
+handlers/welcome/welcome.go:9: should use r.Validate or r.Query instead of http.Request.ParseForm
+handlers/welcome/welcome.go:17: should use r.Validate or r.Query instead of http.Request.Form
+handlers/welcome/welcome.go:17: should use r.Validate or r.Query instead of http.Request.PostForm
+handlers/welcome/welcome.go:17: should use r.Validate or r.Query instead of http.Request.MultipartForm
+handlers/welcome/welcome.go:17: should use r.Validate or r.Query instead of http.Request.Body
+routes/api.go:38: should use r.Validate or r.Query instead of http.Request.FormValue
+
+== handlers/only-imported-by-routes
+commands/publish_scheduled.go:8: commands should not import app/handlers/welcome (only routes may)
+jobs/send_digest.go:6: jobs should not import app/handlers/welcome (only routes may)
+
+== forms/no-unbounded-strings
+handlers/posts/forms.go:20: StorePost.Body is a string with no maximum length: add rule.Max or rule.Between
+handlers/posts/forms.go:32: UpdatePost.Title is a string with no maximum length: add rule.Max or rule.Between
+handlers/posts/forms.go:56: ListPosts.Status is a string with no maximum length: add rule.Max or rule.Between
+handlers/posts/forms.go:77: TagPost.Note is a string with no maximum length: add rule.Max or rule.Between
+handlers/posts/forms.go:84: the items of TagPost.Tags are strings with no maximum length: add rule.Each(rule.Max(n))
+handlers/posts/forms.go:103: RegisterUser.Password is a string with no maximum length: add rule.Max or rule.Between
+
+== forms/no-unbounded-numbers
+handlers/posts/forms.go:51: ListPosts.Page is a number with no maximum: add rule.Max or rule.Between
+handlers/posts/forms.go:65: ListPosts.PerPage is a number with no maximum: add rule.Max or rule.Between
+handlers/posts/forms.go:85: the items of TagPost.Scores are numbers with no maximum: add rule.Each(rule.Max(n))
+
+== forms/no-missing-minimums
+handlers/posts/forms.go:19: StorePost.Title is a string with no minimum length: add rule.Required, rule.Min or rule.Between
+handlers/posts/forms.go:32: UpdatePost.Title is a string with no minimum length: add rule.Required, rule.Min or rule.Between
+handlers/posts/forms.go:56: ListPosts.Status is a string with no minimum length: add rule.Required, rule.Min or rule.Between
+handlers/posts/forms.go:77: TagPost.Note is a string with no minimum length: add rule.Required, rule.Min or rule.Between
+
+== policies/only-abilities
+policies/comment.go:11: policy CanComment should return an auth.Ability or auth.GuestAbility, not bool
+policies/comment.go:16: policy CheckComment should return an auth.Ability or auth.GuestAbility, not (bool, error)
+policies/comment.go:21: policy Reset should return an auth.Ability or auth.GuestAbility, not nothing
+
+== policies/no-upward-imports
+policies/comment.go:6: policies should not import app/database/seeders
+
+== events/no-upward-imports
+events/post_published.go:3: events should not import app/services
+
+== jobs/no-unregistered-jobs
+jobs/send_digest.go:12: job SendDigest is not listed in jobs.All
+
+== jobs/no-http
+jobs/send_digest.go:6: jobs should not import app/handlers/welcome
+
+== listeners/no-unregistered-listeners
+listeners/search.go:12: listener ReindexPost is not listed in listeners.All
+
+== listeners/no-http
+listeners/search.go:6: listeners should not import go.laravel.com/inertia
+
+== commands/no-unregistered-commands
+commands/publish_scheduled.go:13: command PublishScheduled is not listed in commands.All
+
+== commands/no-http
+commands/publish_scheduled.go:8: commands should not import app/handlers/welcome
+
+== routes/no-unknown-names
+actions/links.go:15: no route is named "photos.store"
+actions/links.go:16: no route is named "dashboard"
+actions/links.go:17: no route is named "posts.shwo"
+
+== routes/only-imported-by-bootstrap
+tools/tools.go:7: tools should not import app/routes (only bootstrap may)
+
+== inertia/no-unknown-pages
+handlers/about/about.go:11: inertia page "About" has no component in resources/js/pages
+handlers/welcome/welcome.go:13: inertia page "welcome" has no component in resources/js/pages
+routes/web.go:17: inertia page "Legal/Cookies" has no component in resources/js/pages
+
+== views/no-unknown-views
+handlers/terms/terms.go:12: view "legal/terms" has no file in resources/views
+handlers/terms/terms.go:14: view "legal.terms_v2" has no file in resources/views
+routes/web.go:16: view "legal.privacy" has no file in resources/views
+
+== bootstrap/only-imported-by-main-and-tests
+tools/tools.go:5: tools should not import app/bootstrap (only main and tests may)
+
+== factories/only-imported-by-seeders-and-tests
+tools/tools.go:6: tools should not import app/database/factories (only seeders and tests may)
+
+== env/only-read-in-bootstrap
+actions/denied.go:20: should read settings in bootstrap or services instead of calling os.Getenv
+
+== app/no-init
+jobs/send_digest.go:20: func init should not be declared: register what it sets up in bootstrap
+
+== app/no-wall-clock
+actions/denied.go:16: should use date.Now(ctx) instead of time.Now
+actions/denied.go:18: should use date.Now(ctx) instead of time.Now
+actions/denied.go:19: should use date.Now(ctx).Sub(t) instead of time.Since
+
+== app/no-sleep
+actions/denied.go:17: should wait on a timer and ctx.Done(), or dispatch a delayed job, instead of calling time.Sleep
+
+== app/no-exit
+actions/denied.go:23: should return an error instead of calling log.Fatal
+actions/denied.go:29: should return an error instead of calling os.Exit
+
+== app/no-background-context
+actions/denied.go:25: should pass on the caller's context instead of calling context.Background
+
+== app/no-http-client
+actions/denied.go:22: should use go.laravel.com/httpclient instead of http.Get
+
+== app/no-exec
+actions/denied.go:25: should use go.laravel.com/process instead of exec.CommandContext
+
+== app/no-weak-crypto
+actions/tokens.go:5: actions should not import crypto/md5: use crypto/sha256, or hash/fnv when it only compares values
+actions/tokens.go:6: actions should not import crypto/sha1: use crypto/sha256, or hash/fnv when it only compares values
+
+== app/no-math-rand
+actions/tokens.go:8: actions should not import math/rand/v2: use crypto/rand
+
+== app/no-unsafe
+actions/tokens.go:9: actions should not import unsafe
+
+== actions/only-functions
+actions/archiver.go:14: method Archiver.Handle should be a function
+actions/archiver.go:29: method Restorer.Execute should be a function
+
+== actions/no-subpackages
+actions/billing/billing.go:2: package billing should not be nested under actions
+
+== actions/no-missing-context
+actions/billing/billing.go:11: action Refund should take a context.Context as its first parameter
+actions/slugs.go:10: action PostSlug should take a context.Context as its first parameter
+actions/slugs.go:15: action RestorePost should take a context.Context as its first parameter
+
+== actions/no-missing-error
+actions/billing/billing.go:11: action Refund should return an error as its last result
+actions/slugs.go:10: action PostSlug should return an error as its last result
+actions/slugs.go:20: action CountPosts should return an error as its last result
+
+== actions/no-http
+actions/links.go:7: actions should not import go.laravel.com/web
+actions/slugs.go:6: actions should not import go.laravel.com/web
+
+== actions/no-partial-writes
+actions/writes.go:15: ArchivePosts writes to the database more than once: use db.Transaction
+actions/writes.go:30: TransferPost writes to the database more than once: use db.Transaction
+
+== handlers/no-multiple-actions
+handlers/archives/archives.go:55: Destroy calls 2 actions (actions.ArchivePost, actions.DeletePost), want at most 1
+handlers/posts/posts.go:99: Update calls 2 actions (actions.UpdatePost, actions.PublishPost), want at most 1
+routes/api.go:30: route handler calls 2 actions (actions.PublishPost, actions.DeletePost), want at most 1
+
+== handlers/no-side-effects
+handlers/api/posts/posts.go:13: model.Create should be called from an action, not from a handler
+handlers/comments/comments.go:20: model.Create should be called from an action, not from a handler
+handlers/comments/comments.go:24: model.Builder.Update should be called from an action, not from a handler
+handlers/comments/comments.go:28: db.Query.Insert should be called from an action, not from a handler
+handlers/comments/comments.go:32: queue.Dispatch should be called from an action, not from a handler
+handlers/comments/comments.go:40: event.Dispatch should be called from an action, not from a handler
+handlers/drafts/drafts.go:104: model.Builder.Delete should be called from an action, not from a handler
+routes/api.go:43: model.Save should be called from an action, not from a handler
+
+== app/no-print
+actions/denied.go:19: should use log/slog instead of fmt.Println
+actions/denied.go:20: should use log/slog instead of println

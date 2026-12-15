@@ -1,0 +1,130 @@
+== a migration is named with the verbs the rule is given
+database/migrations/migrations.go:17: migration name "2026_11_12_090000_add_published_at_to_posts_table" should start with one of: create, drop
+database/migrations/migrations.go:19: migration name "2026_12_01_090000_add_status_to_posts_table" should start with one of: create, drop
+database/migrations/migrations.go:20: migration name "2026_12_02_080000_make_labels_table" should start with one of: create, drop
+database/migrations/migrations.go:22: migration name "2026_12_04_080000_add_slug_to_posts_table" should start with one of: create, drop
+database/migrations/migrations.go:23: migration name "2026_11_11_080000_add_views_to_posts_table" should start with one of: create, drop
+database/migrations/migrations.go:25: migration name "create_drafts_table" should have the form yyyy_mm_dd_hhmmss_verb_what
+
+== a table that something else creates is external
+actions/tables.go:36: no migration creates table "comment"
+actions/tables.go:39: no migration creates table "tags"
+models/integration.go:11: no migration creates table "integrations" of model Integration
+models/tag.go:4: no migration creates table "tags" of model Tag
+models/user.go:20: no migration creates join table "team_users" of relationship teams
+
+== a secret is what the rule is told
+models/integration.go:16: Integration.Notes is encrypted and should be tagged json:"-"
+models/user.go:13: User.Email is a secret and should be tagged json:"-"
+
+== a handler is named as the rule is told
+handlers/api/api.go:5: exported func Item should be named one of: Index, Show, Publish
+handlers/archives/archives.go:13: exported func Store should be named one of: Index, Show, Publish
+handlers/archives/archives.go:27: exported func Update should be named one of: Index, Show, Publish
+handlers/archives/archives.go:43: exported func Destroy should be named one of: Index, Show, Publish
+handlers/comments/comments.go:18: exported func Store should be named one of: Index, Show, Publish
+handlers/posts/posts.go:24: exported func Create should be named one of: Index, Show, Publish
+handlers/posts/posts.go:32: exported func Store should be named one of: Index, Show, Publish
+handlers/posts/posts.go:67: exported func Edit should be named one of: Index, Show, Publish
+handlers/posts/posts.go:80: exported func Update should be named one of: Index, Show, Publish
+handlers/posts/posts.go:106: exported func Destroy should be named one of: Index, Show, Publish
+handlers/posts/publish.go:13: exported func PerPage should be named one of: Index, Show, Publish
+handlers/profile/profile.go:21: exported func Update should be named one of: Index, Show, Publish
+handlers/reactions/reactions.go:12: exported func Store should be named one of: Index, Show, Publish
+handlers/reactions/reactions.go:17: exported func Destroy should be named one of: Index, Show, Publish
+handlers/reviews/reviews.go:15: exported func Store should be named one of: Index, Show, Publish
+handlers/reviews/reviews.go:35: exported func Update should be named one of: Index, Show, Publish
+handlers/sessions/sessions.go:12: exported func Create should be named one of: Index, Show, Publish
+handlers/sessions/sessions.go:16: exported func Store should be named one of: Index, Show, Publish
+handlers/sessions/sessions.go:29: exported func Destroy should be named one of: Index, Show, Publish
+handlers/users/users.go:13: exported func Create should be named one of: Index, Show, Publish
+handlers/users/users.go:17: exported func Store should be named one of: Index, Show, Publish
+handlers/welcome/welcome.go:16: exported func Store should be named one of: Index, Show, Publish
+
+== a rule leaves out what it is told to
+handlers/api/posts/posts.go:11: exported func Publish should be named one of: Index, Create, Store, Show, Edit, Update, Destroy
+handlers/reactions/reactions.go:12: func Store should have signature func(*web.Request) *web.Response
+handlers/reactions/reactions.go:17: func Destroy should have signature func(*web.Request) *web.Response
+routes/api.go:43: model.Save should be called from an action, not from a handler
+actions/denied.go:19: should use log/slog instead of fmt.Println: this app logs with log/slog
+actions/denied.go:20: should use log/slog instead of println: this app logs with log/slog
+
+== the application calls, uses and imports none of what it is told
+jobs/notify_author.go:17: model.Find should not be called
+models/integration.go:16: crypt.Encrypted should not be used
+models/integration.go:17: crypt.Encrypted should not be used
+jobs/notify_author.go:6: jobs should not import go.laravel.com/mail: this app sends no mail
+models/user.go:7: models should not import go.laravel.com/mail: this app sends no mail
+
+== a preset leaves out what it is told to and what it is told without
+models/integration.go:14: Integration.APIToken is a secret and should be tagged json:"-"
+models/integration.go:16: Integration.Notes is encrypted and should be tagged json:"-"
+models/user.go:16: User.Password is a secret and should be tagged json:"-"
+actions/tokens.go:5: actions should not import crypto/md5: use crypto/sha256, or hash/fnv when it only compares values
+actions/tokens.go:6: actions should not import crypto/sha1: use crypto/sha256, or hash/fnv when it only compares values
+actions/tokens.go:8: actions should not import math/rand/v2: use crypto/rand
+
+== a package keeps to what it is given
+events/post_published.go:3: events should not import app/services (it may import time)
+actions/archive.go:10: actions should not import app/policies: only a handler checks a policy
+authorization/authorization.go:10: authorization should not import app/policies: only a handler checks a policy
+jobs/send_digest.go:7: jobs should not import app/policies: only a handler checks a policy
+routes/api.go:12: routes should not import app/policies: only a handler checks a policy
+
+== a part has the rules of its packages
+events/post_published.go:3: events should not import app/services (it may import time)
+database/migrations/0001_01_01_000000_create_users_table.go:18: db.Blueprint.Timestamps should not be called
+database/migrations/2026_11_10_120000_create_posts_table.go:16: db.Blueprint.Timestamps should not be called
+database/migrations/2026_11_10_130000_create_comments_table.go:19: db.Blueprint.Timestamps should not be called
+
+== a rule denies the calls and the uses it is told
+database/migrations/0001_01_01_000000_create_users_table.go:18: db.Blueprint.Timestamps should not be called: name the columns
+database/migrations/2026_11_10_120000_create_posts_table.go:16: db.Blueprint.Timestamps should not be called: name the columns
+database/migrations/2026_11_10_130000_create_comments_table.go:19: db.Blueprint.Timestamps should not be called: name the columns
+jobs/notify_author.go:17: model.Find should not be called
+models/integration.go:16: crypt.Encrypted should not be used: an ID is an int64
+models/integration.go:17: crypt.Encrypted should not be used: an ID is an int64
+models/post.go:16: int should not be used: an ID is an int64
+models/user.go:21: int should not be used: an ID is an int64
+
+== a rule that denies what doesn't exist fails
+undefined: go.laravel.com/model.Fnd
+undefined: context.Context.Deadlin
+undefined: recovr
+package tme is not in std
+package go.laravel.com/modle is not in module go.laravel.com
+actions/denied.go:16: time.Now should not be used
+actions/denied.go:18: time.Now should not be used
+time.Duration is not a function: deny it with NoUsesOf
+uint is not a function: deny it with NoUsesOf
+http.DefaultClient is not a function: deny it with NoUsesOf
+actions/denied.go:16: time.Now should not be called
+actions/denied.go:18: time.Now should not be called
+
+== a rule keeps one package from importing another
+handlers/comments/comments.go:13: handlers/comments should not import app/jobs: handlers answer with JSON here
+handlers/posts/posts.go:5: handlers/posts should not import go.laravel.com/inertia: handlers answer with JSON here
+handlers/sessions/sessions.go:5: handlers/sessions should not import go.laravel.com/inertia: handlers answer with JSON here
+handlers/users/users.go:5: handlers/users should not import go.laravel.com/inertia: handlers answer with JSON here
+handlers/welcome/welcome.go:4: handlers/welcome should not import go.laravel.com/inertia: handlers answer with JSON here
+actions/archive.go:10: actions should not import app/policies: only a handler checks a policy
+authorization/authorization.go:10: authorization should not import app/policies: only a handler checks a policy
+jobs/send_digest.go:7: jobs should not import app/policies: only a handler checks a policy
+routes/api.go:12: routes should not import app/policies: only a handler checks a policy
+jobs/notify_author.go:6: jobs should not import go.laravel.com/mail
+models/user.go:7: models should not import go.laravel.com/mail
+
+== a pattern that leaves the application fails the rule
+tenken: pattern "../shared" leaves the application
+tenken: pattern "events" should start with ./, as in "./events"
+tenken: pattern "/etc" leaves the application
+tenken: pattern "./../tools" leaves the application
+tenken: pattern "./handlers/../../legacy" leaves the application
+
+== a custom rule reports through its pass
+handlers/comments/comments.go:59: handlers/comments of app should respond with a struct instead of a map
+tenken: pattern "handlers" should start with ./, as in "./handlers"
+undefined: go.laravel.com/web.JSN
+tenken: the rule has no Check function
+actions/denied.go:26: panic is a builtin that a pass finds too
+handlers/publications/publications.go:28: panic is a builtin that a pass finds too
