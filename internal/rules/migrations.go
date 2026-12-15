@@ -3,10 +3,12 @@ package rules
 import (
 	"go/ast"
 	"go/token"
+	"go/types"
 	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"go.laravel.com/str"
@@ -139,6 +141,70 @@ func firstFunction(file *ast.File) token.Pos {
 	}
 
 	return file.Name.Pos()
+}
+
+// MigrationsOnlyOneTable reports a migration that changes more than one
+// table.
+func MigrationsOnlyOneTable() check.Rule {
+	return check.Rule{
+		Name:  "migrations/only-one-table",
+		Scope: []string{migrationsPattern},
+		Check: func(pass *check.Pass) {
+			for _, function := range check.Functions(pass.Files) {
+				if migration, ok := pass.TypesInfo.Defs[function.Name].(*types.Func); ok && isMigration(migration) {
+					oneTable(pass, function)
+				}
+			}
+		},
+	}
+}
+
+// oneTable reports every table after the first that a migration changes.
+func oneTable(pass *check.Pass, function *ast.FuncDecl) {
+	first := ""
+	check.References(pass.TypesInfo, function.Body, func(_ *ast.Ident, object types.Object, stack []ast.Node) {
+		called, ok := object.(*types.Func)
+		expr := check.CalledAt(stack)
+		if !ok || expr == nil {
+			return
+		}
+
+		symbol, _ := check.SymbolOf(called)
+		table, ok := tableChangedBy(check.Call{Expr: expr, Function: called, Symbol: symbol, Info: pass.TypesInfo})
+		switch {
+		case !ok || table == first:
+		case first == "":
+			first = table
+		default:
+			pass.Reportf(expr.Pos(), "migration should change one table: move %s to a migration of its own", table)
+		}
+	})
+}
+
+// tableChangedBy returns the table that a call changes: the table that a
+// function of the framework names, or the tables of another migration, such
+// as session.CreateTable.
+func tableChangedBy(c check.Call) (string, bool) {
+	if isMigration(c.Function) {
+		return c.Symbol.String(), true
+	}
+	if !check.Within(c.Symbol.Pkg, laravelPath) || c.Function.Signature().Recv() != nil {
+		return "", false
+	}
+
+	parameters := []string{tableParameter, "from"}
+	if c.Symbol == dbTable {
+		parameters = []string{"name"}
+	}
+	table := c.Argument(parameters...)
+	if table == nil {
+		return "", false
+	}
+	if name, ok := check.StringConstant(c.Info, table); ok {
+		return strconv.Quote(name), true
+	}
+
+	return types.ExprString(table), true
 }
 
 // MigrationsNoColumnDefaults reports a migration that gives a column a

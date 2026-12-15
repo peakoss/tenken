@@ -44,6 +44,15 @@ func (m MigrationRules) NoUnregisteredMigrations() MigrationRules {
 	return MigrationRules{m.add(rules.MigrationsNoUnregisteredMigrations())}
 }
 
+// OnlyOneTable adds migrations/only-one-table: a migration creates, changes
+// or drops one table. It calls the schema builder for one table, or it calls
+// one migration of the framework, such as session.CreateTable. MySQL and
+// MariaDB commit each change of a table, so a migration of two tables that
+// fails leaves the first one changed.
+func (m MigrationRules) OnlyOneTable() MigrationRules {
+	return MigrationRules{m.add(rules.MigrationsOnlyOneTable())}
+}
+
 // NoColumnDefaults adds migrations/no-column-defaults: no migration gives a
 // column a default, with Default, UseCurrent and UseCurrentOnUpdate or in SQL.
 // The code that writes a row sets every value, so a new default is a code
@@ -61,7 +70,7 @@ func (m MigrationRules) NoAppImports() MigrationRules {
 
 // All adds every built-in rule of the chain.
 func (m MigrationRules) All() MigrationRules {
-	all := Migrations().NoMalformedNames().NoMisorderedMigrations().NoUnregisteredMigrations().NoColumnDefaults().NoAppImports()
+	all := Migrations().NoMalformedNames().NoMisorderedMigrations().NoUnregisteredMigrations().OnlyOneTable().NoColumnDefaults().NoAppImports()
 
 	return MigrationRules{m.with(all.rules...)}
 }
