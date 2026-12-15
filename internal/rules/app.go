@@ -1,10 +1,36 @@
 package rules
 
 import (
+	"maps"
+	"slices"
+
 	"go.peakoss.com/tenken/internal/check"
 )
 
 // AppNoInit reports an init function.
 func AppNoInit() check.Rule {
 	return NoInit("app/no-init", nil)
+}
+
+// AppNoWallClock reports a read of the wall clock.
+func AppNoWallClock() check.Rule {
+	replacements := map[string]string{
+		"Now":   "date.Now(ctx)",
+		"Since": "date.Now(ctx).Sub(t)",
+		"Until": "t.Sub(date.Now(ctx))",
+	}
+
+	return check.Rule{
+		Name:  "app/no-wall-clock",
+		Needs: check.Symbols(map[string][]string{"time": slices.Collect(maps.Keys(replacements))}),
+		Check: func(pass *check.Pass) {
+			for _, file := range pass.Files {
+				for _, use := range check.Uses(pass.TypesInfo, file) {
+					if replacement, ok := replacements[use.Symbol.Name]; ok && use.Symbol.Pkg == "time" {
+						pass.Reportf(use.Ident.Pos(), "should use %s instead of %s", replacement, use.Symbol)
+					}
+				}
+			}
+		},
+	}
 }

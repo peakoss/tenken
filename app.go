@@ -15,6 +15,13 @@ func (a AppRules) NoInit() AppRules {
 	return AppRules{a.add(rules.AppNoInit())}
 }
 
+// NoWallClock adds app/no-wall-clock: nothing calls time.Now, or time.Since
+// and time.Until, which call it. date.Now(ctx) reads the clock, so a test can
+// travel in time.
+func (a AppRules) NoWallClock() AppRules {
+	return AppRules{a.add(rules.AppNoWallClock())}
+}
+
 // NoCallsTo adds a rule that nothing calls the functions and methods, written
 // as their import path and name: "database/sql.Open" or
 // "net/http.Request.FormValue". It is [PackageRules.NoCallsTo] for every
@@ -39,7 +46,8 @@ func (a AppRules) NoImportsOf(paths ...string) AppRules {
 
 // All adds every built-in rule of the chain.
 func (a AppRules) All() AppRules {
-	all := App().NoInit()
+	all := App().NoInit().
+		NoWallClock()
 
 	return AppRules{a.with(all.rules...)}
 }
