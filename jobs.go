@@ -1,0 +1,36 @@
+package tenken
+
+import (
+	"go.peakoss.com/tenken/internal/rules"
+)
+
+// JobRules is the chain of rules that [Jobs] starts.
+type JobRules struct{ PackageRules }
+
+// Jobs starts a chain of rules about the queued jobs in the packages under
+// jobs.
+func Jobs() JobRules { return JobRules{part("jobs", "./jobs/...")} }
+
+// NoUnregisteredJobs adds jobs/no-unregistered-jobs: every job of the jobs
+// package is listed in jobs.All. Dispatching a job that is not fails when the
+// application runs.
+func (j JobRules) NoUnregisteredJobs() JobRules {
+	return JobRules{j.add(rules.JobsNoUnregisteredJobs())}
+}
+
+// All adds every built-in rule of the chain.
+func (j JobRules) All() JobRules {
+	return JobRules{j.with(Jobs().NoUnregisteredJobs().rules...)}
+}
+
+// Hint adds a hint, such as what to use instead, to what the rules added by
+// the method before it report.
+func (j JobRules) Hint(hint string) JobRules {
+	return JobRules{j.hint(hint)}
+}
+
+// Except exempts the directories and files that the patterns match from the
+// rules added by the method before it.
+func (j JobRules) Except(patterns ...string) JobRules {
+	return JobRules{j.except(patterns)}
+}

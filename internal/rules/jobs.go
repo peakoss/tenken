@@ -1,0 +1,50 @@
+package rules
+
+import (
+	"go/ast"
+	"go/types"
+
+	"go.peakoss.com/tenken/internal/check"
+)
+
+// JobsNoUnregisteredJobs reports a job that jobs.All does not list.
+func JobsNoUnregisteredJobs() check.Rule {
+	return noUnregistered("jobs/no-unregistered-jobs", "./jobs", "job", func(pass *check.Pass) []types.Object {
+		return check.TypesWhere(pass.Pkg, func(named *types.Named) bool {
+			handle := check.Method(named, "Handle")
+			return handle != nil && check.TakesContext(handle, 1) && check.ReturnsError(handle)
+		})
+	})
+}
+
+// noUnregistered returns a rule that the All list of a package lists
+// everything of a kind that the package declares.
+func noUnregistered(name, directory, kind string, declared func(pass *check.Pass) []types.Object) check.Rule {
+	return check.Rule{
+		Name:  name,
+		Scope: []string{directory},
+		Check: func(pass *check.Pass) {
+			objects := declared(pass)
+			if len(objects) == 0 {
+				return
+			}
+
+			list, _ := check.AllLiteral(pass.Files)
+			if list == nil {
+				pass.Reportf(objects[0].Pos(), "%s.All should be a list literal that lists every %s", pass.Pkg.Name(), kind)
+				return
+			}
+
+			listed := map[types.Object]bool{}
+			check.References(pass.TypesInfo, list, func(_ *ast.Ident, object types.Object, _ []ast.Node) {
+				listed[object] = true
+			})
+
+			for _, object := range objects {
+				if !listed[object] {
+					pass.Reportf(object.Pos(), "%s %s is not listed in %s.All", kind, object.Name(), pass.Pkg.Name())
+				}
+			}
+		},
+	}
+}
