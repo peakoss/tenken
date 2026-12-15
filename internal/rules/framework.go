@@ -16,11 +16,13 @@ const actionsDirectory = "actions"
 const (
 	actionsPattern    = "./" + actionsDirectory + "/..."
 	bootstrapPattern  = "./bootstrap/..."
+	factoriesPattern  = "./database/factories/..."
 	handlersPattern   = "./handlers/..."
 	migrationsPattern = "./database/migrations"
 	modelsPattern     = "./models/..."
 	policiesPattern   = "./policies/..."
 	routesPattern     = "./routes/..."
+	seedersPattern    = "./database/seeders/..."
 	testsPattern      = "./tests/..."
 )
 
