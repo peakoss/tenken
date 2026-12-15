@@ -37,6 +37,12 @@ func ModelsNoExposedSecrets(words []string) check.Rule {
 	}
 }
 
+// ModelsNoUpwardImports reports a model that imports a package that uses the
+// models.
+func ModelsNoUpwardImports() check.Rule {
+	return NoImportsOf("models/no-upward-imports", []string{modelsPattern}, layer(dependents...)...)
+}
+
 func models(pass *check.Pass) []types.Object {
 	return check.TypesWhere(pass.Pkg, func(named *types.Named) bool { return isModel(pass, named) })
 }

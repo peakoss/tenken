@@ -130,6 +130,21 @@ func denyUses(pass *check.Pass, denied []check.Symbol, format string) {
 	}
 }
 
+// dependents are the parts of an application that use the models and the
+// events, which import none of them.
+var dependents = []string{"actions", "bootstrap", "commands", "database", "handlers", "jobs", "listeners", "policies", "routes", "services"}
+
+// layer returns the patterns of the directories and the HTTP packages of the
+// framework, which a package below them imports none of.
+func layer(directories ...string) []string {
+	patterns := slices.Clone(frameworkHTTP)
+	for _, directory := range directories {
+		patterns = append(patterns, "./"+directory+"/...")
+	}
+
+	return patterns
+}
+
 func imports(pass *check.Pass) []*ast.ImportSpec {
 	var specs []*ast.ImportSpec
 	for _, file := range pass.Files {

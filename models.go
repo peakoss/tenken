@@ -26,9 +26,16 @@ func (m ModelRules) NoExposedSecrets(words ...string) ModelRules {
 	return ModelRules{m.add(rules.ModelsNoExposedSecrets(words))}
 }
 
+// NoUpwardImports adds models/no-upward-imports: the models import none of
+// the packages that use them, such as handlers, actions and jobs, and none of
+// the HTTP packages of the framework.
+func (m ModelRules) NoUpwardImports() ModelRules {
+	return ModelRules{m.add(rules.ModelsNoUpwardImports())}
+}
+
 // All adds every built-in rule of the chain.
 func (m ModelRules) All() ModelRules {
-	return ModelRules{m.with(Models().NoExposedSecrets().rules...)}
+	return ModelRules{m.with(Models().NoExposedSecrets().NoUpwardImports().rules...)}
 }
 
 // Hint adds a hint, such as what to use instead, to what the rules added by

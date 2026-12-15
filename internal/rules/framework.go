@@ -16,8 +16,13 @@ const (
 	laravelPath = "go.laravel.com"
 	cryptPath   = laravelPath + "/crypt"
 	dbPath      = laravelPath + "/db"
+	inertiaPath = laravelPath + "/inertia"
+	routingPath = laravelPath + "/routing"
 	schemaPath  = laravelPath + "/schema"
+	webPath     = laravelPath + "/web"
 )
+
+var frameworkHTTP = []string{webPath, inertiaPath, routingPath, laravelPath + "/session", laravelPath + "/cookie"}
 
 var (
 	schemaCreate = check.Symbol{Pkg: schemaPath, Name: "Create"}
