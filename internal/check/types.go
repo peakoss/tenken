@@ -29,6 +29,14 @@ func IsNamed(t types.Type, pkg, name string) bool {
 	return object.Pkg() != nil && object.Pkg().Path() == pkg && object.Name() == name
 }
 
+// IsPointerTo reports whether t is a pointer to the type name of the package
+// pkg.
+func IsPointerTo(t types.Type, pkg, name string) bool {
+	pointer, ok := types.Unalias(t).(*types.Pointer)
+
+	return ok && IsNamed(pointer.Elem(), pkg, name)
+}
+
 func IsContext(t types.Type) bool {
 	return IsNamed(t, "context", "Context")
 }

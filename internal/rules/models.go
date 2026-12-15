@@ -3,12 +3,39 @@ package rules
 import (
 	"go/types"
 	"reflect"
+	"slices"
 	"strings"
 
 	"go.laravel.com/db"
 
 	"go.peakoss.com/tenken/internal/check"
 )
+
+// ModelsNoExposedSecrets reports a column of a model that holds a secret, by
+// the words in its name or by its type, and is not tagged json:"-".
+func ModelsNoExposedSecrets(words []string) check.Rule {
+	return check.Rule{
+		Name:  "models/no-exposed-secrets",
+		Scope: []string{modelsPattern},
+		Check: func(pass *check.Pass) {
+			for _, model := range models(pass) {
+				for _, column := range columns(model) {
+					secret := slices.ContainsFunc(words, func(word string) bool {
+						return strings.Contains("_"+column.name+"_", "_"+word+"_")
+					})
+
+					switch t := column.field.Type(); {
+					case column.tag.Get("json") == "-":
+					case check.IsNamed(t, cryptPath, "Encrypted"), check.IsPointerTo(t, cryptPath, "Encrypted"):
+						pass.Reportf(column.field.Pos(), "%s.%s is encrypted and should be tagged json:\"-\"", model.Name(), column.field.Name())
+					case secret:
+						pass.Reportf(column.field.Pos(), "%s.%s is a secret and should be tagged json:\"-\"", model.Name(), column.field.Name())
+					}
+				}
+			}
+		},
+	}
+}
 
 func models(pass *check.Pass) []types.Object {
 	return check.TypesWhere(pass.Pkg, func(named *types.Named) bool { return isModel(pass, named) })
@@ -63,4 +90,79 @@ func joinTables(model types.Object) map[*types.Var]string {
 	}
 
 	return tables
+}
+
+// A column is a field of a model that the framework reads from a column.
+type column struct {
+	name  string
+	field *types.Var
+	tag   reflect.StructTag
+}
+
+// columns returns the columns of a model, those of the structs it embeds
+// included.
+func columns(model types.Object) []column {
+	structure, ok := model.Type().Underlying().(*types.Struct)
+	if !ok {
+		return nil
+	}
+
+	return structColumns(structure, map[*types.Struct]bool{})
+}
+
+func structColumns(structure *types.Struct, seen map[*types.Struct]bool) []column {
+	if seen[structure] {
+		return nil
+	}
+	seen[structure] = true
+
+	var found []column
+	for i := range structure.NumFields() {
+		field := structure.Field(i)
+		tag := reflect.StructTag(structure.Tag(i))
+		if _, relationship := tag.Lookup("model"); relationship || !field.Exported() && !field.Embedded() {
+			continue
+		}
+		name, _, _ := strings.Cut(tag.Get("db"), ",")
+		if name == "-" {
+			continue
+		}
+
+		if field.Embedded() && name == "" {
+			if inner, ok := embeddedStruct(field); ok {
+				if inner != nil {
+					found = append(found, structColumns(inner, seen)...)
+				}
+
+				continue
+			}
+		}
+		if name == "" {
+			name = db.ColumnName(field.Name())
+		}
+		found = append(found, column{name: name, field: field, tag: tag})
+	}
+
+	return found
+}
+
+// embeddedStruct returns the struct whose fields an embedded field adds to a
+// model, nil for one that adds none, such as a type of the framework, and
+// false for an embedded field that is a column of its own.
+func embeddedStruct(field *types.Var) (*types.Struct, bool) {
+	named := check.NamedType(field.Type())
+	if named != nil && named.Obj().Pkg() != nil && check.Within(named.Obj().Pkg().Path(), laravelPath) {
+		return nil, true
+	}
+
+	switch underlying := field.Type().Underlying().(type) {
+	case *types.Struct:
+		return underlying, true
+	case *types.Pointer:
+		inner, _ := underlying.Elem().Underlying().(*types.Struct)
+
+		return inner, true
+	}
+
+	return nil, false
 }

@@ -14,6 +14,7 @@ const (
 // the rule instead of passing unseen.
 const (
 	laravelPath = "go.laravel.com"
+	cryptPath   = laravelPath + "/crypt"
 	dbPath      = laravelPath + "/db"
 	schemaPath  = laravelPath + "/schema"
 )
