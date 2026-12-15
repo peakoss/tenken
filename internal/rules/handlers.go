@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"go/types"
 	"slices"
 	"strings"
 
@@ -68,4 +69,25 @@ func HandlersNoValidationBeforeAuthorization() check.Rule {
 			pass.Reportf(handler.steps[read].at, "%s calls %s before auth.Authorize", handler.name, handler.steps[read].name)
 		}
 	})
+}
+
+// HandlersNoMassAssignment reports a handler that fills a model from the
+// request.
+func HandlersNoMassAssignment() check.Rule {
+	return check.Rule{
+		Name:  "handlers/no-mass-assignment",
+		Scope: []string{handlersPattern, routesPattern},
+		Needs: readerSymbols,
+		Check: func(pass *check.Pass) {
+			pass.Calls(func(c check.Call) {
+				reader, reads := readers[c.Symbol]
+				if !reads {
+					return
+				}
+				if model := modelIn(pass, reader.filled(pass.TypesInfo, c.Ident, c.Expr), map[*types.Named]bool{}); model != "" {
+					pass.Reportf(c.Ident.Pos(), "%s fills the model %s from the request: validate into a form instead", c.Symbol, model)
+				}
+			})
+		},
+	}
 }

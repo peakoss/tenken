@@ -49,9 +49,18 @@ func (h HandlerRules) NoValidationBeforeAuthorization() HandlerRules {
 	return HandlerRules{h.add(rules.HandlersNoValidationBeforeAuthorization())}
 }
 
+// NoMassAssignment adds handlers/no-mass-assignment: no handler validates,
+// binds or decodes the request into a model, or into a struct that embeds
+// one. The framework fills every field that the request names, so a user
+// could set any column, such as is_admin. A handler reads the request into a
+// form that lists the fields a user may set.
+func (h HandlerRules) NoMassAssignment() HandlerRules {
+	return HandlerRules{h.add(rules.HandlersNoMassAssignment())}
+}
+
 // All adds every built-in rule of the chain.
 func (h HandlerRules) All() HandlerRules {
-	all := Handlers().OnlyResourceNames().NoUnauthorizedChanges().NoValidationBeforeAuthorization()
+	all := Handlers().OnlyResourceNames().NoUnauthorizedChanges().NoValidationBeforeAuthorization().NoMassAssignment()
 
 	return HandlerRules{h.with(all.rules...)}
 }

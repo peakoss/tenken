@@ -65,6 +65,32 @@ func isModel(pass *check.Pass, named *types.Named) bool {
 	return false
 }
 
+// modelIn returns the name of the model that t is or embeds, or "".
+func modelIn(pass *check.Pass, t types.Type, seen map[*types.Named]bool) string {
+	named := check.NamedType(t)
+	if named == nil || seen[named] {
+		return ""
+	}
+	seen[named] = true
+
+	structure, ok := named.Underlying().(*types.Struct)
+	if !ok {
+		return ""
+	}
+	if isModel(pass, named) {
+		return check.TypeString(named)
+	}
+	for field := range structure.Fields() {
+		if field.Embedded() {
+			if model := modelIn(pass, field.Type(), seen); model != "" {
+				return model
+			}
+		}
+	}
+
+	return ""
+}
+
 // tableOf returns the table of a model: the constant its TableName method
 // returns, or the name the framework derives from the type.
 func tableOf(pass *check.Pass, model types.Object) string {

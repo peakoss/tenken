@@ -100,3 +100,8 @@ func TypesWhere(pkg *types.Package, keep func(named *types.Named) bool) []types.
 
 	return objects
 }
+
+// TypeString writes t with the names of its packages, as in models.Post.
+func TypeString(t types.Type) string {
+	return types.TypeString(t, (*types.Package).Name)
+}
