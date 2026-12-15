@@ -51,6 +51,12 @@ func Uses(info *types.Info, file *ast.File) []Use {
 	return found
 }
 
+func RefersTo(info *types.Info, ident *ast.Ident, wanted Symbol) bool {
+	s, ok := SymbolOf(info.Uses[ident])
+
+	return ok && s == wanted
+}
+
 // CalledAt returns the call whose function is the identifier at the end of
 // stack, as in f(), pkg.F(), x.M() or F[T](), and nil for any other use.
 func CalledAt(stack []ast.Node) *ast.CallExpr {

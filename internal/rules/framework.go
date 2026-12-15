@@ -35,6 +35,7 @@ const (
 	modelPath   = laravelPath + "/model"
 	routingPath = laravelPath + "/routing"
 	schemaPath  = laravelPath + "/schema"
+	urlsPath    = laravelPath + "/urls"
 	webPath     = laravelPath + "/web"
 )
 
@@ -136,6 +137,22 @@ var columnDefaults = []check.Symbol{
 	{Pkg: dbPath, Name: "Column.Default"},
 	{Pkg: dbPath, Name: "Column.UseCurrent"},
 	{Pkg: dbPath, Name: "Column.UseCurrentOnUpdate"},
+}
+
+var (
+	routeName       = check.Symbol{Pkg: routingPath, Name: "Route.Name"}
+	routerName      = check.Symbol{Pkg: routingPath, Name: "Router.Name"}
+	routerGroup     = check.Symbol{Pkg: routingPath, Name: "Router.Group"}
+	routerResource  = check.Symbol{Pkg: routingPath, Name: "Router.Resource"}
+	routerSingleton = check.Symbol{Pkg: routingPath, Name: "Router.Singleton"}
+)
+
+var routeLinkers = []check.Symbol{
+	{Pkg: urlsPath, Name: "Route"},
+	{Pkg: urlsPath, Name: "SignedRoute"},
+	{Pkg: urlsPath, Name: "TemporarySignedRoute"},
+	{Pkg: urlsPath, Name: "TemporarySignedRouteUntil"},
+	{Pkg: webPath, Name: "RedirectRoute"},
 }
 
 // isHandler reports whether a signature is func(*web.Request) *web.Response.
