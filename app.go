@@ -32,6 +32,7 @@ func (a AppRules) NoSleep() AppRules {
 // NoPrint adds app/no-print: nothing prints debugging output with fmt.Print,
 // fmt.Printf, fmt.Println, print, println, debug.PrintStack or
 // runtime.Breakpoint. The application logs with log/slog or another logger.
+// No preset has it, as a program may print on purpose.
 func (a AppRules) NoPrint() AppRules {
 	return AppRules{a.add(rules.AppNoPrint())}
 }

@@ -1,5 +1,15 @@
 // Package tenken is a security and architecture linter for Laravel Go
-// applications that runs as a test.
+// applications that runs as a test:
+//
+//	func TestArch(t *testing.T) {
+//		tenken.Test(t, tenken.Strict())
+//	}
+//
+// Every rule runs as a subtest named after it, such as
+// handlers/no-unauthorized-changes. [Essentials], [Security], [Strict] and
+// [ActionPattern] are the presets, a chain such as
+// Handlers().NoUnauthorizedChanges().NoMassAssignment() adds rules one by one,
+// and [Package] starts a custom rule.
 package tenken
 
 import (

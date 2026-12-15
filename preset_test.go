@@ -30,3 +30,16 @@ func TestWithoutReportsARuleThePresetNeverHad(t *testing.T) {
 		t.Errorf("Without reported %v as unknown, want c", preset.unknown)
 	}
 }
+
+func TestStrictHoldsTheRulesOfTheOtherPresets(t *testing.T) {
+	t.Parallel()
+
+	strict := names(Strict())
+	for _, preset := range []Preset{Essentials(), Security()} {
+		for _, name := range names(preset) {
+			if !slices.Contains(strict, name) {
+				t.Errorf("Strict has no rule %s", name)
+			}
+		}
+	}
+}

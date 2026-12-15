@@ -56,7 +56,8 @@ func (m MigrationRules) OnlyOneTable() MigrationRules {
 // NoColumnDefaults adds migrations/no-column-defaults: no migration gives a
 // column a default, with Default, UseCurrent and UseCurrentOnUpdate or in SQL.
 // The code that writes a row sets every value, so a new default is a code
-// change and a forgotten value is an error of the database.
+// change and a forgotten value is an error of the database. Only Strict has
+// it: the documentation of the framework uses column defaults.
 func (m MigrationRules) NoColumnDefaults() MigrationRules {
 	return MigrationRules{m.add(rules.MigrationsNoColumnDefaults())}
 }
