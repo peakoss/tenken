@@ -29,9 +29,16 @@ func (a ActionRules) NoSubpackages() ActionRules {
 	return ActionRules{a.add(rules.ActionsNoSubpackages())}
 }
 
+// NoMissingContext adds actions/no-missing-context: every action takes a
+// context.Context as its first parameter, which carries the request, its
+// transaction and its deadline.
+func (a ActionRules) NoMissingContext() ActionRules {
+	return ActionRules{a.add(rules.ActionsNoMissingContext())}
+}
+
 // All adds every built-in rule of the chain.
 func (a ActionRules) All() ActionRules {
-	all := Actions().OnlyFunctions().NoSubpackages()
+	all := Actions().OnlyFunctions().NoSubpackages().NoMissingContext()
 
 	return ActionRules{a.with(all.rules...)}
 }

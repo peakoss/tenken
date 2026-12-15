@@ -48,3 +48,19 @@ func doesAction(method *types.Func) bool {
 
 	return check.IsContext(first) || check.IsPointerTo(first, webPath, "Request")
 }
+
+// ActionsNoMissingContext reports an action that does not take a context
+// first.
+func ActionsNoMissingContext() check.Rule {
+	return check.Rule{
+		Name:  "actions/no-missing-context",
+		Scope: []string{actionsPattern},
+		Check: func(pass *check.Pass) {
+			for _, function := range check.ExportedFunctions(pass.Pkg) {
+				if params := function.Signature().Params(); params.Len() == 0 || !check.IsContext(params.At(0).Type()) {
+					pass.Reportf(function.Pos(), "action %s should take a context.Context as its first parameter", function.Name())
+				}
+			}
+		},
+	}
+}
