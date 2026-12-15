@@ -56,6 +56,12 @@ func (a AppRules) NoHTTPClient() AppRules {
 	return AppRules{a.add(rules.AppNoHTTPClient())}
 }
 
+// NoExec adds app/no-exec: nothing calls exec.Command or exec.CommandContext.
+// The process package of the framework runs programs that a test can fake.
+func (a AppRules) NoExec() AppRules {
+	return AppRules{a.add(rules.AppNoExec())}
+}
+
 // NoCallsTo adds a rule that nothing calls the functions and methods, written
 // as their import path and name: "database/sql.Open" or
 // "net/http.Request.FormValue". It is [PackageRules.NoCallsTo] for every
@@ -81,7 +87,7 @@ func (a AppRules) NoImportsOf(paths ...string) AppRules {
 // All adds every built-in rule of the chain.
 func (a AppRules) All() AppRules {
 	all := App().NoInit().
-		NoWallClock().NoSleep().NoPrint().NoExit().NoBackgroundContext().NoHTTPClient()
+		NoWallClock().NoSleep().NoPrint().NoExit().NoBackgroundContext().NoHTTPClient().NoExec()
 
 	return AppRules{a.with(all.rules...)}
 }

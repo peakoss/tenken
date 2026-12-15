@@ -67,6 +67,11 @@ func AppNoHTTPClient() check.Rule {
 		"net/http.Get", "net/http.Head", "net/http.Post", "net/http.PostForm", "net/http.DefaultClient")
 }
 
+// AppNoExec reports a program run with os/exec instead of the framework.
+func AppNoExec() check.Rule {
+	return NoUsesOf("app/no-exec", "should use go.laravel.com/process instead of %s", "os/exec.Command", "os/exec.CommandContext")
+}
+
 func outsideMain(rule check.Rule) check.Rule {
 	rule.Except = []string{"."}
 
