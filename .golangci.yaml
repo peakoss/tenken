@@ -1,0 +1,98 @@
+# https://golangci-lint.run/docs/configuration/file/
+version: "2"
+
+run:
+  relative-path-mode: gitroot
+  modules-download-mode: readonly
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    gofumpt:
+      extra:
+        group-params: true
+        clothe-returns: true
+    goimports:
+      local-prefixes:
+        - go.peakoss.com/tenken
+  exclusions:
+    paths:
+      - ^testdata/ # the applications are modules of their own and group their imports as an application does
+
+linters:
+  default: all
+  disable:
+    - depguard # go.mod is the list of dependencies
+    - exhaustruct # deprecated, replaced by exhaustruct_v5
+    - exhaustruct_v5 # a zero field is a deliberate default
+    - gomodguard # deprecated, replaced by gomodguard_v2
+    - gochecknoglobals # the symbols of the framework are tables that nothing writes
+    - noinlineerr # if err := f(); err != nil is idiomatic Go
+    - testpackage # the tests check what the rules report through unexported functions
+    - varnamelen # a short name in a short scope is idiomatic Go
+    - wsl # deprecated, replaced by wsl_v5
+    - wsl_v5 # blank lines are left to the author, nlreturn keeps the one before a return
+  settings:
+    cyclop:
+      max-complexity: 15
+    errcheck:
+      check-type-assertions: true
+    funlen:
+      lines: 80
+      statements: 50
+    gocognit:
+      min-complexity: 25
+    goconst:
+      ignore-string-values:
+        - ^[A-Z][A-Za-z]*$ # the name of a function or a method of the framework
+    gocritic:
+      enable-all: true
+      disabled-checks:
+        - hugeParam # a Rule is passed by value, as a builder
+        - unnamedResult # a function returns at most two results, the second an ok
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # fields are ordered for the reader
+    lll:
+      line-length: 160
+    misspell:
+      locale: US
+    mnd:
+      ignored-numbers:
+        - "2"
+    nestif:
+      min-complexity: 5
+    nlreturn:
+      block-size: 2
+    revive:
+      enable-all-rules: false
+    staticcheck:
+      checks:
+        - all
+    wrapcheck:
+      ignore-package-globs:
+        - go.peakoss.com/tenken/* # the errors of tenken say tenken: already
+  exclusions:
+    rules:
+      - linters:
+          - revive
+        text: should have comment or be unexported # a name that says it all needs no comment
+      - path: _test\.go
+        linters:
+          - dupl
+          - funlen
+          - goconst
+          - gosec
+          - lll
+          - maintidx
+          - wrapcheck
+      - path: ^[a-z]+\.go$
+        linters:
+          - dupl # every chain of rules has the same All and Except
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

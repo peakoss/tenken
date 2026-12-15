@@ -1,0 +1,80 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+
+min_version = "2026.12.0"
+
+[settings]
+locked = true
+minimum_release_age = "3d"
+activate_aggressive = true
+use_versions_host = false
+
+[env]
+GOTOOLCHAIN = "local"
+
+[tools]
+# https://github.com/editorconfig-checker/editorconfig-checker/releases/tag/v4.0.2
+editorconfig-checker = "4.0.2"
+# https://github.com/golang/go/releases/tag/go1.27.5
+go = "1.27.5"
+# https://github.com/golang/vuln/releases/tag/v1.11.0
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.11.0"
+# https://github.com/golangci/golangci-lint/releases/tag/v2.16.0
+golangci-lint = "2.16.0"
+# https://github.com/jdx/jactionlint/releases/tag/v2.7.0
+jactionlint = "2.7.0"
+# https://github.com/koalaman/shellcheck/releases/tag/v0.11.0
+shellcheck = "0.11.0"
+# https://github.com/mvdan/sh/releases/tag/v3.14.1
+shfmt = "3.14.1"
+
+[tasks.lint]
+description = "Lint and fix"
+run = [
+	"mise fmt",
+	"go mod tidy",
+	"golangci-lint fmt",
+	"golangci-lint run --fix",
+	"editorconfig-checker -fix",
+	{ parallel = [
+		"go vet ./...",
+		"govulncheck ./...",
+	] },
+]
+
+[tasks.test]
+description = "Run Go tests with the race detector"
+run = "go test -race ./..."
+
+[tasks."test:all"]
+description = "Lint without fixing, then run the tests"
+run = [{ task = "test:lint" }, { task = "test" }]
+
+[tasks."test:lint"]
+description = "Lint without fixing"
+run = [
+	{ parallel = [
+		"mise fmt --check",
+		"go mod tidy -diff",
+		"golangci-lint fmt --diff",
+		"golangci-lint run",
+		"go vet ./...",
+		"govulncheck ./...",
+		"editorconfig-checker",
+	] },
+]
+
+[tasks."test:update"]
+description = "Rewrite the golden files with what the rules report now"
+run = "go test -count=1 . -update"
+
+[tasks.app]
+description = "Run Tenken on an application in testdata"
+usage = '''
+arg "<name>" help="default, action-pattern, broken or skipped"
+arg "[flags]..." help="flags of go test, such as -v or -run" var=#true
+'''
+run = "go -C testdata/{{usage.name}}/tests/arch test {{usage.flags | join(sep=\" \")}}"
+
+[tasks.apps]
+description = "Run Tenken on every application in testdata"
+run = "mise run --continue-on-error --jobs 1 app default ::: app action-pattern ::: app broken ::: app skipped"

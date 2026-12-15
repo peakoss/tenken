@@ -24,3 +24,7 @@ indent_size = unset
 [*.lock]
 indent_style = space
 indent_size = 4
+
+[LICENSE]
+indent_style = unset
+indent_size = unset
