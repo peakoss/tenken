@@ -1,0 +1,10 @@
+*.test
+*.out
+
+.DS_Store
+Thumbs.db
+
+mise.local.toml
+mise.local.lock
+mise.*.local.toml
+mise.*.local.lock
