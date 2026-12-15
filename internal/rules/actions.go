@@ -29,6 +29,11 @@ func ActionsOnlyFunctions() check.Rule {
 	}
 }
 
+// ActionsNoSubpackages reports a package below actions.
+func ActionsNoSubpackages() check.Rule {
+	return NoSubpackages("actions/no-subpackages", []string{"./" + actionsDirectory})
+}
+
 // doesAction reports whether a method does the work of an action: it takes
 // a context or a request first, or is named like Handle or Run.
 func doesAction(method *types.Func) bool {

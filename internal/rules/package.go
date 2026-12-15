@@ -153,3 +153,29 @@ func imports(pass *check.Pass) []*ast.ImportSpec {
 
 	return specs
 }
+
+// NoSubpackages returns a rule that the directories of the patterns have no
+// packages below them.
+func NoSubpackages(name string, patterns []string) check.Rule {
+	parents := make([]string, len(patterns))
+	scope := make([]string, len(patterns))
+	for i, pattern := range patterns {
+		parents[i] = strings.TrimSuffix(pattern, "/...")
+		scope[i] = parents[i] + "/..."
+	}
+
+	return check.Rule{Name: name, Scope: scope, Check: func(pass *check.Pass) {
+		if pass.In(parents...) || len(pass.Files) == 0 {
+			return
+		}
+
+		for _, parent := range parents {
+			if pass.In(parent + "/...") {
+				pass.Reportf(pass.Files[0].Name.Pos(), "package %s should not be nested under %s",
+					pass.Pkg.Name(), check.PatternName([]string{parent}))
+
+				return
+			}
+		}
+	}}
+}

@@ -8,7 +8,9 @@ import (
 type ActionRules struct{ PackageRules }
 
 // Actions starts a chain of rules about the actions: the exported functions
-// of the actions package, which hold every change of state.
+// of the actions package, which hold every change of state. They hold for the
+// packages below actions too, in an application that leaves out
+// [ActionRules.NoSubpackages].
 func Actions() ActionRules { return ActionRules{part("actions", "./actions/...")} }
 
 // OnlyFunctions adds actions/only-functions: an action is a function, so
@@ -19,9 +21,17 @@ func (a ActionRules) OnlyFunctions() ActionRules {
 	return ActionRules{a.add(rules.ActionsOnlyFunctions())}
 }
 
+// NoSubpackages adds actions/no-subpackages: actions is one flat package, with
+// a file for each part of the application, such as actions/posts.go. A package
+// below it, such as actions/posts, has the name of the handlers/posts that
+// calls it, so one of the two imports needs an alias.
+func (a ActionRules) NoSubpackages() ActionRules {
+	return ActionRules{a.add(rules.ActionsNoSubpackages())}
+}
+
 // All adds every built-in rule of the chain.
 func (a ActionRules) All() ActionRules {
-	all := Actions().OnlyFunctions()
+	all := Actions().OnlyFunctions().NoSubpackages()
 
 	return ActionRules{a.with(all.rules...)}
 }
