@@ -39,3 +39,34 @@ func (j JobRules) Hint(hint string) JobRules {
 func (j JobRules) Except(patterns ...string) JobRules {
 	return JobRules{j.except(patterns)}
 }
+
+// ListenerRules is the chain of rules that [Listeners] starts.
+type ListenerRules struct{ PackageRules }
+
+// Listeners starts a chain of rules about the event listeners in the packages
+// under listeners.
+func Listeners() ListenerRules { return ListenerRules{part("listeners", "./listeners/...")} }
+
+// NoUnregisteredListeners adds listeners/no-unregistered-listeners: every
+// listener of the listeners package is listed in listeners.All. The framework
+// never calls a listener that is not, and nothing says so.
+func (l ListenerRules) NoUnregisteredListeners() ListenerRules {
+	return ListenerRules{l.add(rules.ListenersNoUnregisteredListeners())}
+}
+
+// All adds every built-in rule of the chain.
+func (l ListenerRules) All() ListenerRules {
+	return ListenerRules{l.with(Listeners().NoUnregisteredListeners().rules...)}
+}
+
+// Hint adds a hint, such as what to use instead, to what the rules added by
+// the method before it report.
+func (l ListenerRules) Hint(hint string) ListenerRules {
+	return ListenerRules{l.hint(hint)}
+}
+
+// Except exempts the directories and files that the patterns match from the
+// rules added by the method before it.
+func (l ListenerRules) Except(patterns ...string) ListenerRules {
+	return ListenerRules{l.except(patterns)}
+}

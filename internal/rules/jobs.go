@@ -22,6 +22,21 @@ func JobsNoHTTP() check.Rule {
 	return noHTTP("jobs")
 }
 
+// ListenersNoUnregisteredListeners reports a listener that listeners.All does
+// not list.
+func ListenersNoUnregisteredListeners() check.Rule {
+	return noUnregistered("listeners/no-unregistered-listeners", "./listeners", "listener", func(pass *check.Pass) []types.Object {
+		var listeners []types.Object
+		for _, function := range check.ExportedFunctions(pass.Pkg) {
+			if check.TakesContext(function, 2) && check.ReturnsError(function) {
+				listeners = append(listeners, function)
+			}
+		}
+
+		return listeners
+	})
+}
+
 // noUnregistered returns a rule that the All list of a package lists
 // everything of a kind that the package declares.
 func noUnregistered(name, directory, kind string, declared func(pass *check.Pass) []types.Object) check.Rule {
