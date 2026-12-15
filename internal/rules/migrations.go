@@ -1,15 +1,22 @@
 package rules
 
 import (
+	"go/ast"
+	"go/token"
+	"maps"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+
+	"go.laravel.com/str"
 
 	"go.peakoss.com/tenken/internal/check"
 )
 
 var (
 	migrationName = regexp.MustCompile(`^\d{4}_\d{2}_\d{2}_\d{6}_([a-z][a-z0-9]*)(_[a-z0-9]+)+$`)
+	migrationTime = regexp.MustCompile(`^\d{4}_\d{2}_\d{2}_\d{6}_`)
 )
 
 // MigrationsNoMalformedNames reports a migration that is not named
@@ -51,4 +58,84 @@ func MigrationsNoMisorderedMigrations() check.Rule {
 			seen[migration.name] = true
 		}
 	})
+}
+
+// MigrationsNoUnregisteredMigrations reports a migration file that
+// migrations.All does not list under its name.
+func MigrationsNoUnregisteredMigrations() check.Rule {
+	return check.Rule{
+		Name:  "migrations/no-unregistered-migrations",
+		Scope: []string{migrationsPattern},
+		Check: func(pass *check.Pass) {
+			list := readMigrations(pass)
+			if list == nil {
+				if len(pass.Files) > 0 {
+					pass.Reportf(pass.Files[0].Name.Pos(), "migrations.All should be a []db.Migration literal that lists every migration")
+				}
+
+				return
+			}
+
+			listed := map[string]bool{}
+			for _, migration := range list.entries {
+				if migration.name == "" {
+					pass.Reportf(migration.at.Pos(), `migration should be written as {Name: "...", Run: ...}`)
+
+					continue
+				}
+				listed[migration.name] = true
+				runsItsFile(pass, migration)
+			}
+
+			for _, name := range slices.Sorted(maps.Keys(list.files)) {
+				if !listed[name] {
+					pass.Reportf(firstFunction(list.files[name]), "migration %q is not listed in migrations.All", name)
+				}
+			}
+		},
+	}
+}
+
+// runsItsFile reports a migration of the package that does not run the
+// function its own file declares under its name.
+func runsItsFile(pass *check.Pass, migration migration) {
+	file := migration.name + ".go"
+	switch {
+	case migration.function == nil:
+		at := migration.at
+		if migration.run != nil {
+			at = migration.run
+		}
+		pass.Reportf(at.Pos(), "migration %q should run a function declared in %s", migration.name, file)
+	case migration.function.Pkg() == pass.Pkg:
+		if declared := filepath.Base(pass.Filename(migration.function.Pos())); declared != file {
+			pass.Reportf(migration.run.Pos(), "%s should be declared in %s, not %s", migration.function.Name(), file, declared)
+		}
+		if expected := migrationFunction(migration.name); expected != "" && migration.function.Name() != expected {
+			pass.Reportf(migration.run.Pos(), "%s should be named %s, after its migration", migration.function.Name(), expected)
+		}
+	}
+}
+
+// migrationFunction returns the name of the function that runs a migration:
+// createPostsTable for 2026_11_10_120000_create_posts_table.
+func migrationFunction(name string) string {
+	prefix := migrationTime.FindString(name)
+	if prefix == "" {
+		return ""
+	}
+
+	return str.Camel(name[len(prefix):])
+}
+
+// firstFunction returns where the first function of a file is declared, or
+// its package clause when it declares none.
+func firstFunction(file *ast.File) token.Pos {
+	for _, decl := range file.Decls {
+		if function, ok := decl.(*ast.FuncDecl); ok && function.Recv == nil {
+			return function.Name.Pos()
+		}
+	}
+
+	return file.Name.Pos()
 }

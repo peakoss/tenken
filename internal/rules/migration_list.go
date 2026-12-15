@@ -11,8 +11,10 @@ import (
 
 // A migration is an element of migrations.All.
 type migration struct {
-	name string
-	at   ast.Expr
+	name     string
+	at       ast.Expr
+	run      ast.Expr
+	function *types.Func
 }
 
 // A migrationList is migrations.All and the files of the migrations, by the
@@ -77,6 +79,14 @@ func readMigration(info *types.Info, element ast.Expr) migration {
 		case "Name":
 			entry.at = value
 			entry.name, _ = check.StringConstant(info, value)
+		case "Run":
+			entry.run = value
+			switch value := ast.Unparen(value).(type) {
+			case *ast.Ident:
+				entry.function, _ = info.Uses[value].(*types.Func)
+			case *ast.SelectorExpr:
+				entry.function, _ = info.Uses[value.Sel].(*types.Func)
+			}
 		}
 	}
 

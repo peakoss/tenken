@@ -34,9 +34,19 @@ func (m MigrationRules) NoMisorderedMigrations() MigrationRules {
 	return MigrationRules{m.add(rules.MigrationsNoMisorderedMigrations())}
 }
 
+// NoUnregisteredMigrations adds migrations/no-unregistered-migrations: every
+// file in database/migrations is a migration that migrations.All lists under
+// the name of the file, and it runs the function the file declares under the
+// name of the migration: 2026_11_10_120000_create_posts_table.go declares
+// createPostsTable. A file that All does not list never runs, and nothing
+// says so.
+func (m MigrationRules) NoUnregisteredMigrations() MigrationRules {
+	return MigrationRules{m.add(rules.MigrationsNoUnregisteredMigrations())}
+}
+
 // All adds every built-in rule of the chain.
 func (m MigrationRules) All() MigrationRules {
-	all := Migrations().NoMalformedNames().NoMisorderedMigrations()
+	all := Migrations().NoMalformedNames().NoMisorderedMigrations().NoUnregisteredMigrations()
 
 	return MigrationRules{m.with(all.rules...)}
 }
