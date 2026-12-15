@@ -77,6 +77,11 @@ func (a AppRules) NoMathRand() AppRules {
 	return AppRules{a.add(rules.AppNoMathRand())}
 }
 
+// NoUnsafe adds app/no-unsafe: nothing imports unsafe or plugin.
+func (a AppRules) NoUnsafe() AppRules {
+	return AppRules{a.add(rules.AppNoUnsafe())}
+}
+
 // NoCallsTo adds a rule that nothing calls the functions and methods, written
 // as their import path and name: "database/sql.Open" or
 // "net/http.Request.FormValue". It is [PackageRules.NoCallsTo] for every
@@ -103,7 +108,7 @@ func (a AppRules) NoImportsOf(paths ...string) AppRules {
 func (a AppRules) All() AppRules {
 	all := App().NoInit().
 		NoWallClock().NoSleep().NoPrint().NoExit().NoBackgroundContext().NoHTTPClient().NoExec().
-		NoWeakCrypto().NoMathRand()
+		NoWeakCrypto().NoMathRand().NoUnsafe()
 
 	return AppRules{a.with(all.rules...)}
 }

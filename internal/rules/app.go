@@ -89,6 +89,11 @@ func AppNoMathRand() check.Rule {
 	return rule
 }
 
+// AppNoUnsafe reports an import of unsafe or plugin.
+func AppNoUnsafe() check.Rule {
+	return NoImportsOf("app/no-unsafe", nil, "unsafe", "plugin")
+}
+
 func outsideMain(rule check.Rule) check.Rule {
 	rule.Except = []string{"."}
 
