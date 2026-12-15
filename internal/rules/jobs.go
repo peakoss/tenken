@@ -42,6 +42,18 @@ func ListenersNoHTTP() check.Rule {
 	return noHTTP("listeners")
 }
 
+// CommandsNoUnregisteredCommands reports a command that commands.All does not
+// list.
+func CommandsNoUnregisteredCommands() check.Rule {
+	return noUnregistered("commands/no-unregistered-commands", "./commands", "command", func(pass *check.Pass) []types.Object {
+		return check.TypesWhere(pass.Pkg, func(named *types.Named) bool {
+			run := check.Method(named, "Run")
+			return check.Method(named, "Name") != nil && check.Method(named, "Description") != nil &&
+				run != nil && check.TakesContext(run, 2) && check.ReturnsError(run)
+		})
+	})
+}
+
 // noUnregistered returns a rule that the All list of a package lists
 // everything of a kind that the package declares.
 func noUnregistered(name, directory, kind string, declared func(pass *check.Pass) []types.Object) check.Rule {

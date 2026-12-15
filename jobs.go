@@ -75,3 +75,34 @@ func (l ListenerRules) Hint(hint string) ListenerRules {
 func (l ListenerRules) Except(patterns ...string) ListenerRules {
 	return ListenerRules{l.except(patterns)}
 }
+
+// CommandRules is the chain of rules that [Commands] starts.
+type CommandRules struct{ PackageRules }
+
+// Commands starts a chain of rules about the console commands in the packages
+// under commands.
+func Commands() CommandRules { return CommandRules{part("commands", "./commands/...")} }
+
+// NoUnregisteredCommands adds commands/no-unregistered-commands: every
+// command of the commands package is listed in commands.All. A command that
+// is not can't be run.
+func (c CommandRules) NoUnregisteredCommands() CommandRules {
+	return CommandRules{c.add(rules.CommandsNoUnregisteredCommands())}
+}
+
+// All adds every built-in rule of the chain.
+func (c CommandRules) All() CommandRules {
+	return CommandRules{c.with(Commands().NoUnregisteredCommands().rules...)}
+}
+
+// Hint adds a hint, such as what to use instead, to what the rules added by
+// the method before it report.
+func (c CommandRules) Hint(hint string) CommandRules {
+	return CommandRules{c.hint(hint)}
+}
+
+// Except exempts the directories and files that the patterns match from the
+// rules added by the method before it.
+func (c CommandRules) Except(patterns ...string) CommandRules {
+	return CommandRules{c.except(patterns)}
+}
