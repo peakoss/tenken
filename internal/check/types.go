@@ -71,6 +71,18 @@ func ReturnsError(function *types.Func) bool {
 	return results.Len() == 1 && IsError(results.At(0).Type())
 }
 
+func ExportedFunctions(pkg *types.Package) []*types.Func {
+	var functions []*types.Func
+	scope := pkg.Scope()
+	for _, name := range scope.Names() {
+		if function, ok := scope.Lookup(name).(*types.Func); ok && function.Exported() {
+			functions = append(functions, function)
+		}
+	}
+
+	return functions
+}
+
 // TypesWhere returns the named types of a package, interfaces and aliases
 // aside, that keep returns true for.
 func TypesWhere(pkg *types.Package, keep func(named *types.Named) bool) []types.Object {
