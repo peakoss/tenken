@@ -118,7 +118,7 @@ Check out the [custom rules](docs/custom-rules.md) documentation for more detail
 
 ## Releases
 
-Tenken follows semantic versioning.
+Tenken follows semantic versioning, every release is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## The Name
 
