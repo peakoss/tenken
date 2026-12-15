@@ -36,6 +36,7 @@ const (
 	routingPath = laravelPath + "/routing"
 	schemaPath  = laravelPath + "/schema"
 	urlsPath    = laravelPath + "/urls"
+	viewPath    = laravelPath + "/view"
 	webPath     = laravelPath + "/web"
 )
 
@@ -146,6 +147,7 @@ var (
 	routerResource  = check.Symbol{Pkg: routingPath, Name: "Router.Resource"}
 	routerSingleton = check.Symbol{Pkg: routingPath, Name: "Router.Singleton"}
 	routerInertia   = check.Symbol{Pkg: routingPath, Name: "Router.Inertia"}
+	routerView      = check.Symbol{Pkg: routingPath, Name: "Router.View"}
 )
 
 var routeLinkers = []check.Symbol{
@@ -155,6 +157,8 @@ var routeLinkers = []check.Symbol{
 	{Pkg: urlsPath, Name: "TemporarySignedRouteUntil"},
 	{Pkg: webPath, Name: "RedirectRoute"},
 }
+
+var viewers = []check.Symbol{{Pkg: webPath, Name: "View"}, routerView, {Pkg: viewPath, Name: "Render"}, {Pkg: viewPath, Name: "Exists"}}
 
 // isHandler reports whether a signature is func(*web.Request) *web.Response.
 func isHandler(signature *types.Signature) bool {

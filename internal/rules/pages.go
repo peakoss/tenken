@@ -10,10 +10,12 @@ import (
 
 const (
 	pagesDirectory = "resources/js/pages"
+	viewsDirectory = "resources/views"
 )
 
 var (
 	pageExtensions = []string{".tsx", ".jsx", ".ts", ".js", ".vue", ".svelte"}
+	viewExtensions = []string{".html", ".txt"}
 )
 
 // InertiaNoUnknownPages reports an Inertia page that code renders and no
@@ -63,6 +65,30 @@ func renderedPages(pass *check.Pass) []check.String {
 	}
 
 	return pages
+}
+
+// ViewsNoUnknownViews reports a view that code renders and no file has.
+func ViewsNoUnknownViews() check.Rule {
+	return check.Rule{
+		Name:  "views/no-unknown-views",
+		Needs: viewers,
+		Whole: func(run *check.Run) {
+			views, ok := named(run, viewsDirectory, viewExtensions, true)
+			if !ok {
+				run.Skipf("no %s directory", viewsDirectory)
+				return
+			}
+
+			for _, pass := range run.Passes(check.Everything) {
+				pass.Calls(func(c check.Call) {
+					name, ok := c.String("name")
+					if ok && slices.Contains(viewers, c.Symbol) && !strings.Contains(name.Value, "::") && !views[name.Value] {
+						pass.Reportf(name.At, "view %q has no file in %s", name.Value, viewsDirectory)
+					}
+				})
+			}
+		},
+	}
 }
 
 // named returns the names of the files of a directory with one of the
