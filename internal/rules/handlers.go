@@ -88,6 +88,18 @@ func HandlersNoMultipleActions() check.Rule {
 	})
 }
 
+// HandlersNoSideEffects reports a handler that writes or dispatches itself.
+func HandlersNoSideEffects() check.Rule {
+	return check.Rule{
+		Name:  "handlers/no-side-effects",
+		Scope: []string{handlersPattern, routesPattern},
+		Needs: changes,
+		Check: func(pass *check.Pass) {
+			denyUses(pass, changes, "%s should be called from an action, not from a handler")
+		},
+	}
+}
+
 // HandlersNoMassAssignment reports a handler that fills a model from the
 // request.
 func HandlersNoMassAssignment() check.Rule {

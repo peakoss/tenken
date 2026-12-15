@@ -65,9 +65,16 @@ func (h HandlerRules) NoMultipleActions() HandlerRules {
 	return HandlerRules{h.add(rules.HandlersNoMultipleActions())}
 }
 
+// NoSideEffects adds handlers/no-side-effects: no handler writes to the
+// database or dispatches a job, an event, a mail, a notification, a text
+// message or a broadcast. Its action does.
+func (h HandlerRules) NoSideEffects() HandlerRules {
+	return HandlerRules{h.add(rules.HandlersNoSideEffects())}
+}
+
 // All adds every built-in rule of the chain.
 func (h HandlerRules) All() HandlerRules {
-	all := Handlers().OnlyResourceNames().NoUnauthorizedChanges().NoValidationBeforeAuthorization().NoMassAssignment().NoMultipleActions()
+	all := Handlers().OnlyResourceNames().NoUnauthorizedChanges().NoValidationBeforeAuthorization().NoMassAssignment().NoMultipleActions().NoSideEffects()
 
 	return HandlerRules{h.with(all.rules...)}
 }
