@@ -22,6 +22,13 @@ func (a AppRules) NoWallClock() AppRules {
 	return AppRules{a.add(rules.AppNoWallClock())}
 }
 
+// NoSleep adds app/no-sleep: nothing outside main calls time.Sleep, which
+// holds a request or a worker and can't be canceled. Wait on a timer and
+// ctx.Done(), or dispatch a delayed job.
+func (a AppRules) NoSleep() AppRules {
+	return AppRules{a.add(rules.AppNoSleep())}
+}
+
 // NoCallsTo adds a rule that nothing calls the functions and methods, written
 // as their import path and name: "database/sql.Open" or
 // "net/http.Request.FormValue". It is [PackageRules.NoCallsTo] for every
@@ -47,7 +54,7 @@ func (a AppRules) NoImportsOf(paths ...string) AppRules {
 // All adds every built-in rule of the chain.
 func (a AppRules) All() AppRules {
 	all := App().NoInit().
-		NoWallClock()
+		NoWallClock().NoSleep()
 
 	return AppRules{a.with(all.rules...)}
 }

@@ -34,3 +34,15 @@ func AppNoWallClock() check.Rule {
 		},
 	}
 }
+
+// AppNoSleep reports a call of time.Sleep outside main.
+func AppNoSleep() check.Rule {
+	return outsideMain(NoUsesOf("app/no-sleep",
+		"should wait on a timer and ctx.Done(), or dispatch a delayed job, instead of calling %s", "time.Sleep"))
+}
+
+func outsideMain(rule check.Rule) check.Rule {
+	rule.Except = []string{"."}
+
+	return rule
+}
