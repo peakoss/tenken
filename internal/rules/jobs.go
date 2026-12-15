@@ -54,6 +54,11 @@ func CommandsNoUnregisteredCommands() check.Rule {
 	})
 }
 
+// CommandsNoHTTP reports a command that imports an HTTP package.
+func CommandsNoHTTP() check.Rule {
+	return noHTTP("commands")
+}
+
 // noUnregistered returns a rule that the All list of a package lists
 // everything of a kind that the package declares.
 func noUnregistered(name, directory, kind string, declared func(pass *check.Pass) []types.Object) check.Rule {

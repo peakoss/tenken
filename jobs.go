@@ -90,9 +90,14 @@ func (c CommandRules) NoUnregisteredCommands() CommandRules {
 	return CommandRules{c.add(rules.CommandsNoUnregisteredCommands())}
 }
 
+// NoHTTP adds commands/no-http: the commands import no HTTP packages.
+func (c CommandRules) NoHTTP() CommandRules {
+	return CommandRules{c.add(rules.CommandsNoHTTP())}
+}
+
 // All adds every built-in rule of the chain.
 func (c CommandRules) All() CommandRules {
-	return CommandRules{c.with(Commands().NoUnregisteredCommands().rules...)}
+	return CommandRules{c.with(Commands().NoUnregisteredCommands().NoHTTP().rules...)}
 }
 
 // Hint adds a hint, such as what to use instead, to what the rules added by
