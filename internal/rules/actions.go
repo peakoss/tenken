@@ -1,8 +1,12 @@
 package rules
 
 import (
+	"go/ast"
+	"go/token"
 	"go/types"
 	"slices"
+
+	"golang.org/x/tools/go/types/typeutil"
 
 	"go.peakoss.com/tenken/internal/check"
 )
@@ -83,4 +87,61 @@ func ActionsNoMissingError() check.Rule {
 // ActionsNoHTTP reports an action that imports an HTTP package.
 func ActionsNoHTTP() check.Rule {
 	return noHTTP(actionsDirectory)
+}
+
+// ActionsNoPartialWrites reports an action that writes more than once outside
+// a transaction.
+func ActionsNoPartialWrites() check.Rule {
+	return check.Rule{
+		Name:  "actions/no-partial-writes",
+		Scope: []string{actionsPattern},
+		Needs: slices.Concat(writes, transactions),
+		Check: func(pass *check.Pass) {
+			written := map[*ast.FuncDecl][]token.Pos{}
+			pass.Calls(func(c check.Call) {
+				action := enclosingAction(c.Stack)
+				if action == nil || !slices.Contains(writes, c.Symbol) || inTransaction(c) {
+					return
+				}
+
+				written[action] = append(written[action], c.Ident.Pos())
+				if check.InLoop(c.Stack) {
+					written[action] = append(written[action], c.Ident.Pos())
+				}
+			})
+
+			for action, positions := range written {
+				if len(positions) > 1 {
+					pass.Reportf(positions[1], "%s writes to the database more than once: use db.Transaction", action.Name.Name)
+				}
+			}
+		},
+	}
+}
+
+func enclosingAction(stack []ast.Node) *ast.FuncDecl {
+	for _, node := range stack {
+		if declaration, ok := node.(*ast.FuncDecl); ok && declaration.Recv == nil && declaration.Name.IsExported() {
+			return declaration
+		}
+	}
+
+	return nil
+}
+
+func inTransaction(c check.Call) bool {
+	for i := len(c.Stack) - 1; i > 0; i-- {
+		if _, ok := c.Stack[i].(*ast.FuncLit); !ok {
+			continue
+		}
+		if parent, ok := c.Stack[i-1].(*ast.CallExpr); ok {
+			if callee, ok := typeutil.Callee(c.Info, parent).(*types.Func); ok {
+				if s, ok := check.SymbolOf(callee); ok && slices.Contains(transactions, s) {
+					return true
+				}
+			}
+		}
+	}
+
+	return false
 }

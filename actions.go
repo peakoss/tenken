@@ -49,9 +49,17 @@ func (a ActionRules) NoHTTP() ActionRules {
 	return ActionRules{a.add(rules.ActionsNoHTTP())}
 }
 
+// NoPartialWrites adds actions/no-partial-writes: an action that writes to
+// the database more than once, or in a loop, runs the writes in
+// db.Transaction. Without one, an error after the first write keeps half the
+// change.
+func (a ActionRules) NoPartialWrites() ActionRules {
+	return ActionRules{a.add(rules.ActionsNoPartialWrites())}
+}
+
 // All adds every built-in rule of the chain.
 func (a ActionRules) All() ActionRules {
-	all := Actions().OnlyFunctions().NoSubpackages().NoMissingContext().NoMissingError().NoHTTP()
+	all := Actions().OnlyFunctions().NoSubpackages().NoMissingContext().NoMissingError().NoHTTP().NoPartialWrites()
 
 	return ActionRules{a.with(all.rules...)}
 }

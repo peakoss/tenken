@@ -123,6 +123,18 @@ func Discarded(stack []ast.Node, call *ast.CallExpr) bool {
 	return false
 }
 
+// InLoop reports whether the node at the end of stack is in a loop.
+func InLoop(stack []ast.Node) bool {
+	return slices.ContainsFunc(stack, func(node ast.Node) bool {
+		switch node.(type) {
+		case *ast.ForStmt, *ast.RangeStmt:
+			return true
+		}
+
+		return false
+	})
+}
+
 // StringConstant returns the value of an expression that is a constant
 // string.
 func StringConstant(info *types.Info, expression ast.Expr) (string, bool) {
