@@ -1,4 +1,7 @@
-// Package rules holds every rule of Tenken.
+// Package rules holds every rule of Tenken. A rule is a function that returns
+// a [check.Rule], named after the part of the application it is about and
+// what it bans, such as MigrationsNoMalformedNames for
+// migrations/no-malformed-names.
 package rules
 
 import (

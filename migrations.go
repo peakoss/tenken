@@ -1,0 +1,47 @@
+package tenken
+
+import (
+	"go.peakoss.com/tenken/internal/rules"
+)
+
+// MigrationRules is the chain of rules that [Migrations] starts.
+type MigrationRules struct{ PackageRules }
+
+// Migrations starts a chain of rules about the migrations in
+// database/migrations and the migrations.All list that registers them.
+func Migrations() MigrationRules { return MigrationRules{part("migrations", "./database/migrations")} }
+
+// MigrationVerbs are the words a migration's name may start with after its
+// time.
+var MigrationVerbs = []string{"add", "backfill", "change", "create", "drop", "index", "rename"}
+
+// NoMalformedNames adds migrations/no-malformed-names: every migration in
+// migrations.All is named for its time and what it does,
+// yyyy_mm_dd_hhmmss_verb_what. The verb is one of the verbs, or of
+// [MigrationVerbs] when none are given.
+func (m MigrationRules) NoMalformedNames(verbs ...string) MigrationRules {
+	if len(verbs) == 0 {
+		verbs = MigrationVerbs
+	}
+
+	return MigrationRules{m.add(rules.MigrationsNoMalformedNames(verbs))}
+}
+
+// All adds every built-in rule of the chain.
+func (m MigrationRules) All() MigrationRules {
+	all := Migrations().NoMalformedNames()
+
+	return MigrationRules{m.with(all.rules...)}
+}
+
+// Hint adds a hint, such as what to use instead, to what the rules added by
+// the method before it report.
+func (m MigrationRules) Hint(hint string) MigrationRules {
+	return MigrationRules{m.hint(hint)}
+}
+
+// Except exempts the directories and files that the patterns match from the
+// rules added by the method before it.
+func (m MigrationRules) Except(patterns ...string) MigrationRules {
+	return MigrationRules{m.except(patterns)}
+}

@@ -101,6 +101,40 @@ type String struct {
 	At    token.Pos
 }
 
+func Vars(file *ast.File) []*ast.ValueSpec {
+	var specs []*ast.ValueSpec
+	for _, decl := range file.Decls {
+		if general, ok := decl.(*ast.GenDecl); ok && general.Tok == token.VAR {
+			for _, spec := range general.Specs {
+				if values, ok := spec.(*ast.ValueSpec); ok {
+					specs = append(specs, values)
+				}
+			}
+		}
+	}
+
+	return specs
+}
+
+// AllLiteral returns the list literal of the variable All, such as
+// migrations.All, and the file that declares it. The literal is nil when All
+// is not a literal or there is no All.
+func AllLiteral(files []*ast.File) (*ast.CompositeLit, *ast.File) {
+	for _, file := range files {
+		for _, values := range Vars(file) {
+			for i, declared := range values.Names {
+				if declared.Name == "All" && i < len(values.Values) {
+					literal, _ := ast.Unparen(values.Values[i]).(*ast.CompositeLit)
+
+					return literal, file
+				}
+			}
+		}
+	}
+
+	return nil, nil
+}
+
 func Functions(files []*ast.File) []*ast.FuncDecl {
 	var declarations []*ast.FuncDecl
 	for _, file := range files {

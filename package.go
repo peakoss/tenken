@@ -1,6 +1,7 @@
 package tenken
 
 import (
+	"cmp"
 	"slices"
 
 	"go.peakoss.com/tenken/internal/check"
@@ -12,6 +13,7 @@ type PackageRules struct {
 	chain
 
 	patterns []string
+	part     string
 }
 
 // Package starts a chain of rules about the packages that the patterns match,
@@ -26,6 +28,12 @@ type PackageRules struct {
 // and "./jobs".
 func Package(patterns ...string) PackageRules {
 	return PackageRules{patterns: patterns}
+}
+
+// part returns the rules about a part of the application, named for the part:
+// migrations for ./database/migrations.
+func part(name, pattern string) PackageRules {
+	return PackageRules{patterns: []string{pattern}, part: name}
 }
 
 // NoCallsTo adds a rule that the packages call none of the functions and
@@ -90,6 +98,12 @@ func (p PackageRules) add(added ...check.Rule) PackageRules {
 	return p
 }
 
+func (p PackageRules) with(added ...Rule) PackageRules {
+	p.chain = p.chain.with(added...)
+
+	return p
+}
+
 func (p PackageRules) hint(hint string) PackageRules {
 	p.chain = p.chain.hint(hint)
 
@@ -109,7 +123,7 @@ func (p PackageRules) scoped(rule check.Rule, problems ...string) PackageRules {
 }
 
 func (p PackageRules) name(ban string) string {
-	return check.ScopeName(p.patterns) + "/" + ban
+	return cmp.Or(p.part, check.ScopeName(p.patterns)) + "/" + ban
 }
 
 func (p PackageRules) denial(ban string, names []string) string {
