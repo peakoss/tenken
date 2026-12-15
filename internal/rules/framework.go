@@ -15,6 +15,7 @@ const actionsDirectory = "actions"
 
 const (
 	actionsPattern    = "./" + actionsDirectory + "/..."
+	bootstrapPattern  = "./bootstrap/..."
 	handlersPattern   = "./handlers/..."
 	migrationsPattern = "./database/migrations"
 	modelsPattern     = "./models/..."

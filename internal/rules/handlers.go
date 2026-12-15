@@ -156,3 +156,10 @@ func HandlersNoMassAssignment() check.Rule {
 		},
 	}
 }
+
+// HandlersOnlyImportedByRoutes reports a package that imports a handler and is
+// neither routes nor bootstrap.
+func HandlersOnlyImportedByRoutes() check.Rule {
+	return OnlyImportedBy("handlers/only-imported-by-routes", []string{handlersPattern}, "routes",
+		handlersPattern, routesPattern, bootstrapPattern)
+}

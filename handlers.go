@@ -81,10 +81,16 @@ func (h HandlerRules) NoUnvalidatedInput() HandlerRules {
 	return HandlerRules{h.add(rules.HandlersNoUnvalidatedInput())}
 }
 
+// OnlyImportedByRoutes adds handlers/only-imported-by-routes: only routes,
+// bootstrap and other handler packages import a handler package.
+func (h HandlerRules) OnlyImportedByRoutes() HandlerRules {
+	return HandlerRules{h.add(rules.HandlersOnlyImportedByRoutes())}
+}
+
 // All adds every built-in rule of the chain.
 func (h HandlerRules) All() HandlerRules {
 	all := Handlers().OnlyResourceNames().NoUnauthorizedChanges().NoValidationBeforeAuthorization().NoMassAssignment().
-		NoUnvalidatedInput().NoMultipleActions().NoSideEffects()
+		NoUnvalidatedInput().OnlyImportedByRoutes().NoMultipleActions().NoSideEffects()
 
 	return HandlerRules{h.with(all.rules...)}
 }
