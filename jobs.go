@@ -18,9 +18,14 @@ func (j JobRules) NoUnregisteredJobs() JobRules {
 	return JobRules{j.add(rules.JobsNoUnregisteredJobs())}
 }
 
+// NoHTTP adds jobs/no-http: the jobs import no HTTP packages.
+func (j JobRules) NoHTTP() JobRules {
+	return JobRules{j.add(rules.JobsNoHTTP())}
+}
+
 // All adds every built-in rule of the chain.
 func (j JobRules) All() JobRules {
-	return JobRules{j.with(Jobs().NoUnregisteredJobs().rules...)}
+	return JobRules{j.with(Jobs().NoUnregisteredJobs().NoHTTP().rules...)}
 }
 
 // Hint adds a hint, such as what to use instead, to what the rules added by
