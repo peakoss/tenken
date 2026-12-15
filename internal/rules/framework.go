@@ -145,6 +145,7 @@ var (
 	routerGroup     = check.Symbol{Pkg: routingPath, Name: "Router.Group"}
 	routerResource  = check.Symbol{Pkg: routingPath, Name: "Router.Resource"}
 	routerSingleton = check.Symbol{Pkg: routingPath, Name: "Router.Singleton"}
+	routerInertia   = check.Symbol{Pkg: routingPath, Name: "Router.Inertia"}
 )
 
 var routeLinkers = []check.Symbol{
