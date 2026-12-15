@@ -41,3 +41,33 @@ func (p PolicyRules) Hint(hint string) PolicyRules {
 func (p PolicyRules) Except(patterns ...string) PolicyRules {
 	return PolicyRules{p.except(patterns)}
 }
+
+// EventRules is the chain of rules that [Events] starts.
+type EventRules struct{ PackageRules }
+
+// Events starts a chain of rules about the events in the packages under events.
+func Events() EventRules { return EventRules{part("events", "./events/...")} }
+
+// NoUpwardImports adds events/no-upward-imports: the events import none of
+// the packages that dispatch them or react to them and none of the HTTP
+// packages of the framework.
+func (e EventRules) NoUpwardImports() EventRules {
+	return EventRules{e.add(rules.EventsNoUpwardImports())}
+}
+
+// All adds every built-in rule of the chain.
+func (e EventRules) All() EventRules {
+	return EventRules{e.with(Events().NoUpwardImports().rules...)}
+}
+
+// Hint adds a hint, such as what to use instead, to what the rules added by
+// the method before it report.
+func (e EventRules) Hint(hint string) EventRules {
+	return EventRules{e.hint(hint)}
+}
+
+// Except exempts the directories and files that the patterns match from the
+// rules added by the method before it.
+func (e EventRules) Except(patterns ...string) EventRules {
+	return EventRules{e.except(patterns)}
+}

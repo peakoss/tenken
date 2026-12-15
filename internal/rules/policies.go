@@ -35,3 +35,9 @@ func PoliciesNoUpwardImports() check.Rule {
 	return NoImportsOf("policies/no-upward-imports", []string{policiesPattern},
 		layer("actions", "bootstrap", "commands", "database", "handlers", "jobs", "listeners", "routes")...)
 }
+
+// EventsNoUpwardImports reports an event that imports a package that uses the
+// events.
+func EventsNoUpwardImports() check.Rule {
+	return NoImportsOf("events/no-upward-imports", []string{"./events/..."}, layer(dependents...)...)
+}
