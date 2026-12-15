@@ -1,5 +1,6 @@
 # Tenken
 
+![Tests](https://img.shields.io/github/actions/workflow/status/peakoss/tenken/tests.yaml?branch=main&label=tests)
 ![Go Reference](https://pkg.go.dev/badge/go.peakoss.com/tenken.svg)
 ![License](https://img.shields.io/github/license/peakoss/tenken)
 

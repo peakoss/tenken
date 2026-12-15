@@ -31,6 +31,7 @@ shfmt = "3.14.1"
 description = "Lint and fix"
 run = [
 	"mise fmt",
+	"jactionlint --fix --strict-exit",
 	"go mod tidy",
 	"golangci-lint fmt",
 	"golangci-lint run --fix",
@@ -63,6 +64,7 @@ run = [
 		"govulncheck ./...",
 		"shellcheck scripts/*.sh",
 		"shfmt --diff scripts",
+		"jactionlint --strict-exit",
 		"editorconfig-checker",
 	] },
 ]
