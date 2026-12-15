@@ -16,6 +16,7 @@ import (
 const (
 	validationPath     = laravelPath + "/validation"
 	validationRulePath = validationPath + "/rule"
+	numericPath        = laravelPath + "/numeric"
 	hashPath           = laravelPath + "/hash"
 )
 
@@ -50,6 +51,13 @@ var stringLimits = map[string]limit{
 	"Password": {min: true}, ".Min": {min: true}, ".Max": {max: true}, "hash.Password": {max: true},
 }
 
+var numberLimits = map[string]limit{
+	"Min": {min: true}, "Max": {max: true}, "Between": both, "Size": both, "In": both, "Same": both,
+	"GT": {min: true}, "GTE": {min: true}, "LT": {max: true}, "LTE": {max: true},
+	"Digits": both, "DigitsBetween": both, "MinDigits": {min: true}, "MaxDigits": {max: true},
+	"Boolean": both, "Accepted": both, "Declined": both,
+}
+
 // FormsNoUnboundedStrings reports a string of a form without a maximum length.
 func FormsNoUnboundedStrings() check.Rule {
 	return fieldsRule("forms/no-unbounded-strings", func(pass *check.Pass, f field) {
@@ -58,6 +66,18 @@ func FormsNoUnboundedStrings() check.Rule {
 			pass.Reportf(f.at, "%s is a string with no maximum length: add rule.Max or rule.Between", f.name)
 		case isText(itemType(f.holds)) && !f.itemLimit(stringLimits).max:
 			pass.Reportf(f.at, "the items of %s are strings with no maximum length: add rule.Each(rule.Max(n))", f.name)
+		}
+	})
+}
+
+// FormsNoUnboundedNumbers reports a number of a form without a maximum.
+func FormsNoUnboundedNumbers() check.Rule {
+	return fieldsRule("forms/no-unbounded-numbers", func(pass *check.Pass, f field) {
+		switch {
+		case isNumber(f.holds) && !f.limit(numberLimits).max:
+			pass.Reportf(f.at, "%s is a number with no maximum: add rule.Max or rule.Between", f.name)
+		case isNumber(itemType(f.holds)) && !f.itemLimit(numberLimits).max:
+			pass.Reportf(f.at, "the items of %s are numbers with no maximum: add rule.Each(rule.Max(n))", f.name)
 		}
 	})
 }
@@ -330,4 +350,17 @@ func isText(t types.Type) bool {
 	basic, ok := valueType(t).Underlying().(*types.Basic)
 
 	return ok && basic.Info()&types.IsString != 0
+}
+
+func isNumber(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+	t = valueType(t)
+	if check.IsNamed(t, numericPath, "Decimal") || check.IsNamed(t, "math/big", "Int") {
+		return true
+	}
+	basic, ok := t.Underlying().(*types.Basic)
+
+	return ok && basic.Info()&(types.IsInteger|types.IsFloat) != 0
 }

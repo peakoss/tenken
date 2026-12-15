@@ -22,9 +22,18 @@ func (f FormRules) NoUnboundedStrings() FormRules {
 	return FormRules{f.add(rules.FormsNoUnboundedStrings())}
 }
 
+// NoUnboundedNumbers adds forms/no-unbounded-numbers: every number field of a
+// form, an integer, a float, a numeric.Decimal or a big.Int, has a maximum,
+// with rule.Max, rule.Between, rule.Size or rule.In. The numbers of a list
+// have theirs in rule.Each. Without a maximum, a user can ask for a page of a
+// billion rows.
+func (f FormRules) NoUnboundedNumbers() FormRules {
+	return FormRules{f.add(rules.FormsNoUnboundedNumbers())}
+}
+
 // All adds every built-in rule of the chain.
 func (f FormRules) All() FormRules {
-	return FormRules{f.with(Forms().NoUnboundedStrings().rules...)}
+	return FormRules{f.with(Forms().NoUnboundedStrings().NoUnboundedNumbers().rules...)}
 }
 
 // Hint adds a hint, such as what to use instead, to what the rules added by
