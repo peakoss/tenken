@@ -37,6 +37,11 @@ func ListenersNoUnregisteredListeners() check.Rule {
 	})
 }
 
+// ListenersNoHTTP reports a listener that imports an HTTP package.
+func ListenersNoHTTP() check.Rule {
+	return noHTTP("listeners")
+}
+
 // noUnregistered returns a rule that the All list of a package lists
 // everything of a kind that the package declares.
 func noUnregistered(name, directory, kind string, declared func(pass *check.Pass) []types.Object) check.Rule {

@@ -54,9 +54,14 @@ func (l ListenerRules) NoUnregisteredListeners() ListenerRules {
 	return ListenerRules{l.add(rules.ListenersNoUnregisteredListeners())}
 }
 
+// NoHTTP adds listeners/no-http: the listeners import no HTTP packages.
+func (l ListenerRules) NoHTTP() ListenerRules {
+	return ListenerRules{l.add(rules.ListenersNoHTTP())}
+}
+
 // All adds every built-in rule of the chain.
 func (l ListenerRules) All() ListenerRules {
-	return ListenerRules{l.with(Listeners().NoUnregisteredListeners().rules...)}
+	return ListenerRules{l.with(Listeners().NoUnregisteredListeners().NoHTTP().rules...)}
 }
 
 // Hint adds a hint, such as what to use instead, to what the rules added by
