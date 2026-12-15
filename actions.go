@@ -42,9 +42,16 @@ func (a ActionRules) NoMissingError() ActionRules {
 	return ActionRules{a.add(rules.ActionsNoMissingError())}
 }
 
+// NoHTTP adds actions/no-http: the actions import no handlers, routes or
+// bootstrap and none of the HTTP packages of the framework, so a job or a
+// command calls an action the way a handler does.
+func (a ActionRules) NoHTTP() ActionRules {
+	return ActionRules{a.add(rules.ActionsNoHTTP())}
+}
+
 // All adds every built-in rule of the chain.
 func (a ActionRules) All() ActionRules {
-	all := Actions().OnlyFunctions().NoSubpackages().NoMissingContext().NoMissingError()
+	all := Actions().OnlyFunctions().NoSubpackages().NoMissingContext().NoMissingError().NoHTTP()
 
 	return ActionRules{a.with(all.rules...)}
 }

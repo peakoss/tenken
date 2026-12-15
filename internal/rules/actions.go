@@ -79,3 +79,8 @@ func ActionsNoMissingError() check.Rule {
 		},
 	}
 }
+
+// ActionsNoHTTP reports an action that imports an HTTP package.
+func ActionsNoHTTP() check.Rule {
+	return noHTTP(actionsDirectory)
+}

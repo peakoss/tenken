@@ -145,6 +145,10 @@ func layer(directories ...string) []string {
 	return patterns
 }
 
+func noHTTP(part string) check.Rule {
+	return NoImportsOf(part+"/no-http", []string{"./" + part + "/..."}, layer("bootstrap", "handlers", "routes")...)
+}
+
 func imports(pass *check.Pass) []*ast.ImportSpec {
 	var specs []*ast.ImportSpec
 	for _, file := range pass.Files {
