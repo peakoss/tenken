@@ -70,6 +70,13 @@ func (a AppRules) NoWeakCrypto() AppRules {
 	return AppRules{a.add(rules.AppNoWeakCrypto())}
 }
 
+// NoMathRand adds app/no-math-rand: nothing outside database, where factories
+// and seeders make up data, imports math/rand, whose numbers can be
+// predicted. Tokens and codes come from crypto/rand.
+func (a AppRules) NoMathRand() AppRules {
+	return AppRules{a.add(rules.AppNoMathRand())}
+}
+
 // NoCallsTo adds a rule that nothing calls the functions and methods, written
 // as their import path and name: "database/sql.Open" or
 // "net/http.Request.FormValue". It is [PackageRules.NoCallsTo] for every
@@ -96,7 +103,7 @@ func (a AppRules) NoImportsOf(paths ...string) AppRules {
 func (a AppRules) All() AppRules {
 	all := App().NoInit().
 		NoWallClock().NoSleep().NoPrint().NoExit().NoBackgroundContext().NoHTTPClient().NoExec().
-		NoWeakCrypto()
+		NoWeakCrypto().NoMathRand()
 
 	return AppRules{a.with(all.rules...)}
 }

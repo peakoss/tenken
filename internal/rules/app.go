@@ -80,6 +80,15 @@ func AppNoWeakCrypto() check.Rule {
 	return rule
 }
 
+// AppNoMathRand reports an import of math/rand outside database.
+func AppNoMathRand() check.Rule {
+	rule := NoImportsOf("app/no-math-rand", nil, "math/rand", "math/rand/v2")
+	rule.Hint = "use crypto/rand"
+	rule.Except = []string{"./database/..."}
+
+	return rule
+}
+
 func outsideMain(rule check.Rule) check.Rule {
 	rule.Except = []string{"."}
 
