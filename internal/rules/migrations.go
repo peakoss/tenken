@@ -17,6 +17,7 @@ import (
 var (
 	migrationName = regexp.MustCompile(`^\d{4}_\d{2}_\d{2}_\d{6}_([a-z][a-z0-9]*)(_[a-z0-9]+)+$`)
 	migrationTime = regexp.MustCompile(`^\d{4}_\d{2}_\d{2}_\d{6}_`)
+	defaultInSQL  = regexp.MustCompile(`(?is)\b(create|alter)\s+table\b.*\bdefault\b`)
 )
 
 // MigrationsNoMalformedNames reports a migration that is not named
@@ -138,4 +139,28 @@ func firstFunction(file *ast.File) token.Pos {
 	}
 
 	return file.Name.Pos()
+}
+
+// MigrationsNoColumnDefaults reports a migration that gives a column a
+// default.
+func MigrationsNoColumnDefaults() check.Rule {
+	return check.Rule{
+		Name:  "migrations/no-column-defaults",
+		Scope: []string{migrationsPattern},
+		Needs: columnDefaults,
+		Check: func(pass *check.Pass) {
+			for _, file := range pass.Files {
+				for _, use := range check.Uses(pass.TypesInfo, file) {
+					if slices.Contains(columnDefaults, use.Symbol) {
+						pass.Reportf(use.Ident.Pos(), "migration should not set a column default with %s", use.Ident.Name)
+					}
+				}
+				for _, sql := range check.Strings(pass.TypesInfo, file) {
+					if defaultInSQL.MatchString(sql.Value) {
+						pass.Reportf(sql.At, "migration should not set a column default in SQL")
+					}
+				}
+			}
+		},
+	}
 }

@@ -101,6 +101,28 @@ type String struct {
 	At    token.Pos
 }
 
+// Strings returns every constant string under root, imports aside.
+func Strings(info *types.Info, root ast.Node) []String {
+	var found []String
+	ast.Inspect(root, func(node ast.Node) bool {
+		if _, isImport := node.(*ast.ImportSpec); isImport {
+			return false
+		}
+		expression, ok := node.(ast.Expr)
+		if !ok {
+			return true
+		}
+		value, ok := StringConstant(info, expression)
+		if ok {
+			found = append(found, String{Value: value, At: expression.Pos()})
+		}
+
+		return !ok
+	})
+
+	return found
+}
+
 func Vars(file *ast.File) []*ast.ValueSpec {
 	var specs []*ast.ValueSpec
 	for _, decl := range file.Decls {

@@ -44,9 +44,17 @@ func (m MigrationRules) NoUnregisteredMigrations() MigrationRules {
 	return MigrationRules{m.add(rules.MigrationsNoUnregisteredMigrations())}
 }
 
+// NoColumnDefaults adds migrations/no-column-defaults: no migration gives a
+// column a default, with Default, UseCurrent and UseCurrentOnUpdate or in SQL.
+// The code that writes a row sets every value, so a new default is a code
+// change and a forgotten value is an error of the database.
+func (m MigrationRules) NoColumnDefaults() MigrationRules {
+	return MigrationRules{m.add(rules.MigrationsNoColumnDefaults())}
+}
+
 // All adds every built-in rule of the chain.
 func (m MigrationRules) All() MigrationRules {
-	all := Migrations().NoMalformedNames().NoMisorderedMigrations().NoUnregisteredMigrations()
+	all := Migrations().NoMalformedNames().NoMisorderedMigrations().NoUnregisteredMigrations().NoColumnDefaults()
 
 	return MigrationRules{m.with(all.rules...)}
 }
