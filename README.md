@@ -1,0 +1,129 @@
+# Tenken
+
+![Go Reference](https://pkg.go.dev/badge/go.peakoss.com/tenken.svg)
+![License](https://img.shields.io/github/license/peakoss/tenken)
+
+## Introduction
+
+Tenken is a security and architecture linter for Go that runs as a test in your application. For now it is primarily designed for [Laravel Go](https://laravel.com/go/docs?utm_source=https://github.com/peakoss/tenken) applications, but some of the rules and the fluent custom rule builder work for any Go application.
+
+A strict `AGENTS.md` is followed by AI agents, most of the time. A test or lint rule is a guarantee. Tenken aims to give you built-in rules, presets for one-line configuration and a fluent custom rule builder to create any rule you can imagine. Just create a new rule for a mistake an agent repeats or a convention you want to enforce.
+
+> [!IMPORTANT]
+> Tenken is currently **v0** and subject to breaking changes prior to `v1.0.0`. It requires Go 1.27 and follows only the latest release of Laravel Go.
+
+### What Makes Tenken Different?
+
+- ✅ Security: Finds missing authorization, mass assignment, exposed secrets, unbounded input and weak cryptography
+- ✅ Typos Fail the Test: Route names, Inertia pages, views and tables must exist
+- ✅ Nothing Forgotten: A migration, job, listener or command that is not registered fails the test
+- ✅ Clean Architecture: Resourceful handlers, validated input and the action pattern
+- ✅ Just a Test: No binary, no configuration file, no CI step
+- ✅ Fully Configurable: Four presets, 53 rules and exemptions (many more coming soon)
+- ✅ Custom Rule Builder: Create any custom lint rule you see fit with the built-in fluent rule builder (more coming soon)
+
+## Getting Started
+
+1. Add Tenken to your application:
+
+```sh
+go get go.peakoss.com/tenken
+```
+
+2. Add a test to your application:
+
+```go
+// tests/arch/arch_test.go
+package arch
+
+import (
+	"testing"
+
+	"go.peakoss.com/tenken"
+)
+
+func TestArch(t *testing.T) {
+	tenken.Test(t, tenken.Strict(), tenken.ActionPattern())
+}
+```
+
+Run it with your own tests and see the errors:
+
+```console
+$ go test ./...
+--- FAIL: TestArch/handlers/no-unauthorized-changes (0.00s)
+    handlers/posts/posts.go:42:12: Destroy calls actions.DeletePost without calling auth.Authorize first
+```
+
+## Presets
+
+| Preset                   | Rules | Best For                                                       |
+| ------------------------ | ----- | -------------------------------------------------------------- |
+| `tenken.Essentials()`    | 14    | Every Laravel Go application, with the conventions of the docs |
+| `tenken.Security()`      | 10    | Just the security rules of a Laravel Go application            |
+| `tenken.Strict()`        | 44    | Laravel Go applications with strict conventions (recommended)  |
+| `tenken.ActionPattern()` | 8     | Laravel Go applications that use the action pattern            |
+
+`Strict` includes `Essentials` and `Security`.
+
+If you are using the action pattern, add `ActionPattern` to it:
+
+```go
+tenken.Test(t, tenken.Strict(), tenken.ActionPattern())
+```
+
+## Configuration
+
+A rule is named for what it bans. Change a preset with `With`, `Without` or `Except`:
+
+```go
+tenken.Test(t, tenken.Strict().
+	With(tenken.App().NoPrint()).
+	Without(tenken.App().NoWallClock()).
+	Except("./internal/legacy/..."),
+)
+```
+
+`Except` exempts code from the rule before it, or from a whole preset:
+
+- `./handlers/api`: the package in that directory
+- `./handlers/...`: that directory and every directory below it
+- `./actions/legacy.go`: one file
+
+Or pick each rule yourself:
+
+```go
+tenken.Test(t,
+	tenken.Handlers().NoUnauthorizedChanges().NoMassAssignment(),
+	tenken.Models().NoExposedSecrets(),
+	tenken.Forms().NoUnboundedStrings().Except("./handlers/webhooks"),
+)
+```
+
+Check out the [rules](docs/rules.md) documentation for more details.
+
+## Custom Rules
+
+Custom rules allow you to create any rule you can imagine:
+
+```go
+tenken.Test(t, tenken.Strict(),
+	tenken.App().NoCallsTo("fmt.Println").Hint("log with log/slog"),
+	tenken.Models().NoImportsOf("./handlers/..."),
+	tenken.Package("./billing/...").OnlyImportedBy("./actions"),
+)
+```
+
+Check out the [custom rules](docs/custom-rules.md) documentation for more details.
+
+## Releases
+
+Tenken follows semantic versioning.
+
+## The Name
+
+Tenken (点検, said *ten-ken*) is Japanese for an inspection. It stands for a routine check of a train, a machine or a building that makes sure it is safe to run. Tenken does the same for your code, every time you run `go test`.
+
+## Trademarks
+
+Tenken is built and published by PeakOSS. Laravel and all other product names are trademarks of their respective owners and are used solely for identification. No affiliation, sponsorship or endorsement is implied.

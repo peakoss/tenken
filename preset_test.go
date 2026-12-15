@@ -3,6 +3,7 @@ package tenken
 import (
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -57,6 +58,28 @@ func TestEveryRuleIsDescribedInTheDocs(t *testing.T) {
 	for _, name := range names(everyRule()) {
 		if !strings.Contains(string(docs), "| `"+name+"` ") {
 			t.Errorf("docs/rules.md has no row for %s", name)
+		}
+	}
+}
+
+func TestTheReadmeCountsTheRules(t *testing.T) {
+	t.Parallel()
+
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	counts := []string{
+		"| `tenken.Essentials()`    | " + strconv.Itoa(len(Essentials().Rules())) + " ",
+		"| `tenken.Security()`      | " + strconv.Itoa(len(Security().Rules())) + " ",
+		"| `tenken.Strict()`        | " + strconv.Itoa(len(Strict().Rules())) + " ",
+		"| `tenken.ActionPattern()` | " + strconv.Itoa(len(ActionPattern().Rules())) + " ",
+		"Four presets, " + strconv.Itoa(len(everyRule().Rules())) + " rules",
+	}
+	for _, count := range counts {
+		if !strings.Contains(string(readme), count) {
+			t.Errorf("README.md does not say %q", count)
 		}
 	}
 }
