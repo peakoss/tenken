@@ -30,6 +30,10 @@ type Rule struct {
 	rule check.Rule
 }
 
+func builtin(rule check.Rule) Rule {
+	return Rule{Name: rule.Name, Scope: rule.Scope, rule: rule}
+}
+
 // Except exempts the directories and files that the patterns match.
 func (r Rule) Except(patterns ...string) Rule {
 	r.rule.Except = slices.Concat(r.rule.Except, patterns)
@@ -127,7 +131,52 @@ func (p *Pass) CallsTo(functions ...string) iter.Seq[*ast.CallExpr] {
 	}
 }
 
-// A Set is a list of rules: a [Rule] or a [Preset].
+// A Set is a list of rules: a [Rule], a chain such as
+// Package("./models").NoImportsOf("./handlers"), or a [Preset].
 type Set interface {
 	Rules() []Rule
+}
+
+// chain is the list of rules of a chain such as
+// Package("./models").NoImportsOf("./handlers"). last is where the rules that
+// the most recent method added start, so that Except and Hint change those
+// alone.
+type chain struct {
+	rules []Rule
+	last  int
+}
+
+// Rules returns the rules of the chain, which makes the chain a [Set].
+func (c chain) Rules() []Rule {
+	return slices.Clone(c.rules)
+}
+
+func (c chain) add(rules ...check.Rule) chain {
+	added := make([]Rule, len(rules))
+	for i := range rules {
+		added[i] = builtin(rules[i])
+	}
+
+	return c.with(added...)
+}
+
+func (c chain) with(rules ...Rule) chain {
+	return chain{rules: slices.Concat(c.rules, rules), last: len(c.rules)}
+}
+
+func (c chain) changeLast(change func(rule Rule) Rule) chain {
+	rules := slices.Clone(c.rules)
+	for i := c.last; i < len(rules); i++ {
+		rules[i] = change(rules[i])
+	}
+
+	return chain{rules: rules, last: c.last}
+}
+
+func (c chain) except(patterns []string) chain {
+	return c.changeLast(func(rule Rule) Rule { return rule.Except(patterns...) })
+}
+
+func (c chain) hint(hint string) chain {
+	return c.changeLast(func(rule Rule) Rule { return rule.Hint(hint) })
 }

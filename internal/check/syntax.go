@@ -5,7 +5,12 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"strings"
 )
+
+func ImportPath(spec *ast.ImportSpec) string {
+	return strings.Trim(spec.Path.Value, "\"`")
+}
 
 // References visits every identifier under root that refers to an object,
 // with the path of nodes from root down to it.

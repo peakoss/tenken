@@ -174,6 +174,10 @@ func (r *Run) Need(symbols ...Symbol) {
 	}
 }
 
+func (r *Run) Reportf(pos token.Pos, format string, args ...any) {
+	r.report(pos, fmt.Sprintf(format, args...))
+}
+
 // Skipf records why the rule had nothing to check, unless it has a reason
 // already.
 func (r *Run) Skipf(format string, args ...any) {
@@ -229,6 +233,11 @@ func (p *Pass) Module() string {
 // ./handlers/... .
 func (p *Pass) In(patterns ...string) bool {
 	return MatchAny(patterns, p.dir)
+}
+
+// Inside reports whether an import path is a package of the application.
+func (p *Pass) Inside(importPath string) bool {
+	return Within(importPath, p.run.app.module)
 }
 
 // Imports reports whether a pattern matches an imported package.
