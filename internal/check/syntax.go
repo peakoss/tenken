@@ -5,6 +5,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 )
 
@@ -82,6 +83,44 @@ func CalledAt(stack []ast.Node) *ast.CallExpr {
 	}
 
 	return nil
+}
+
+// Conditional reports whether the node at the end of stack runs only some of
+// the time: in a block of an if, switch, select or loop, in a deferred or
+// spawned call, or on the right of && and ||.
+func Conditional(stack []ast.Node) bool {
+	for i := 1; i < len(stack); i++ {
+		switch node := stack[i].(type) {
+		case *ast.BlockStmt, *ast.CaseClause, *ast.CommClause, *ast.DeferStmt, *ast.GoStmt:
+			return true
+		case *ast.BinaryExpr:
+			if (node.Op == token.LAND || node.Op == token.LOR) && i+1 < len(stack) && stack[i+1] == node.Y {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// Discarded reports whether nothing reads the results of call.
+func Discarded(stack []ast.Node, call *ast.CallExpr) bool {
+	at := slices.Index(stack, ast.Node(call))
+	if at < 1 {
+		return false
+	}
+
+	switch parent := stack[at-1].(type) {
+	case *ast.ExprStmt, *ast.DeferStmt, *ast.GoStmt:
+		return true
+	case *ast.AssignStmt:
+		return !slices.ContainsFunc(parent.Lhs, func(target ast.Expr) bool {
+			ident, ok := target.(*ast.Ident)
+			return !ok || ident.Name != "_"
+		})
+	}
+
+	return false
 }
 
 // StringConstant returns the value of an expression that is a constant

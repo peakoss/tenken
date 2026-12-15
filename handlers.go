@@ -8,7 +8,9 @@ import (
 type HandlerRules struct{ PackageRules }
 
 // Handlers starts a chain of rules about the handlers in the packages under
-// handlers.
+// handlers. The rules about what a handler does also hold for a handler that
+// a route file declares or writes inline, and they follow the calls of a
+// handler into the functions of the application it calls.
 func Handlers() HandlerRules { return HandlerRules{part("handlers", "./handlers/...")} }
 
 // ResourceNames are the names an exported handler may have.
@@ -27,9 +29,21 @@ func (h HandlerRules) OnlyResourceNames(names ...string) HandlerRules {
 	return HandlerRules{h.add(rules.HandlersOnlyResourceNames(names))}
 }
 
+// NoUnauthorizedChanges adds handlers/no-unauthorized-changes: a handler that
+// calls an action, writes to the database or dispatches something calls
+// auth.Authorize or auth.AuthorizeFor before, outside any branch, and uses
+// the error it gets back. The authorization may also be in a function the
+// handler calls, in the action before it changes anything, or in the
+// Authorize method of the form the handler validates. An endpoint that anyone
+// may call authorizes a policy that returns an auth.GuestAbility, so the
+// decision is written down.
+func (h HandlerRules) NoUnauthorizedChanges() HandlerRules {
+	return HandlerRules{h.add(rules.HandlersNoUnauthorizedChanges())}
+}
+
 // All adds every built-in rule of the chain.
 func (h HandlerRules) All() HandlerRules {
-	all := Handlers().OnlyResourceNames()
+	all := Handlers().OnlyResourceNames().NoUnauthorizedChanges()
 
 	return HandlerRules{h.with(all.rules...)}
 }

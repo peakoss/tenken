@@ -25,3 +25,32 @@ func HandlersOnlyResourceNames(names []string) check.Rule {
 		},
 	}
 }
+
+// HandlersNoUnauthorizedChanges reports a handler that changes something
+// before it authorizes.
+func HandlersNoUnauthorizedChanges() check.Rule {
+	return handlerRule("handlers/no-unauthorized-changes", func(pass *check.Pass, handler handler) {
+		for _, s := range handler.steps {
+			if s.authorizes && s.discarded {
+				pass.Reportf(s.at, "result of %s call not used", s.name)
+			}
+		}
+
+		first := slices.IndexFunc(handler.steps, func(s step) bool { return s.action && !s.authorized || s.change })
+		if first < 0 {
+			return
+		}
+		act := handler.steps[first]
+
+		before, after := handler.steps[:first], handler.steps[first+1:]
+		switch {
+		case slices.ContainsFunc(before, func(s step) bool { return s.authorizes && !s.conditional }):
+		case slices.ContainsFunc(before, func(s step) bool { return s.authorizes }):
+			pass.Reportf(act.at, "%s calls %s after an auth.Authorize that only runs in a branch", handler.name, act.name)
+		case slices.ContainsFunc(after, func(s step) bool { return s.authorizes }):
+			pass.Reportf(act.at, "%s calls %s before auth.Authorize", handler.name, act.name)
+		default:
+			pass.Reportf(act.at, "%s calls %s without calling auth.Authorize first", handler.name, act.name)
+		}
+	})
+}

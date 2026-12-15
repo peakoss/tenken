@@ -1,15 +1,24 @@
 package rules
 
 import (
+	"go/ast"
 	"go/types"
+	"maps"
+	"slices"
 
 	"go.peakoss.com/tenken/internal/check"
 )
 
+// actionsDirectory holds the actions: the exported functions of its package,
+// and of the packages below it in an application that has them.
+const actionsDirectory = "actions"
+
 const (
+	actionsPattern    = "./" + actionsDirectory + "/..."
 	handlersPattern   = "./handlers/..."
 	migrationsPattern = "./database/migrations"
 	modelsPattern     = "./models/..."
+	routesPattern     = "./routes/..."
 )
 
 // What the rules look for in Laravel Go. A rule names the symbols it
@@ -17,15 +26,91 @@ const (
 // the rule instead of passing unseen.
 const (
 	laravelPath = "go.laravel.com"
+	authPath    = laravelPath + "/auth"
 	cryptPath   = laravelPath + "/crypt"
 	dbPath      = laravelPath + "/db"
 	inertiaPath = laravelPath + "/inertia"
+	modelPath   = laravelPath + "/model"
 	routingPath = laravelPath + "/routing"
 	schemaPath  = laravelPath + "/schema"
 	webPath     = laravelPath + "/web"
 )
 
 var frameworkHTTP = []string{webPath, inertiaPath, routingPath, laravelPath + "/session", laravelPath + "/cookie"}
+
+var authorizations = []check.Symbol{{Pkg: authPath, Name: "Authorize"}, {Pkg: authPath, Name: "AuthorizeFor"}}
+
+// typeArgument marks a reader that fills its type argument, as in
+// r.Validate[Form](), rather than one of its arguments.
+const typeArgument = -1
+
+// A reader is a method of web.Request that fills a value from the request:
+// one of its arguments, or its type argument, and validates it.
+type reader struct {
+	fills     int
+	validates bool
+}
+
+var readers = map[check.Symbol]reader{
+	{Pkg: webPath, Name: "Request.Validate"}:        {fills: typeArgument, validates: true},
+	{Pkg: webPath, Name: "Request.ValidateIn"}:      {fills: typeArgument, validates: true},
+	{Pkg: webPath, Name: "Request.ValidateInto"}:    {fills: 0, validates: true},
+	{Pkg: webPath, Name: "Request.ValidateIntoBag"}: {fills: 1, validates: true},
+	{Pkg: webPath, Name: "Request.Query"}:           {fills: typeArgument, validates: true},
+	{Pkg: webPath, Name: "Request.QueryInto"}:       {fills: 0, validates: true},
+}
+
+var readerSymbols = slices.SortedFunc(maps.Keys(readers), check.Symbol.Compare)
+
+func (r reader) filled(info *types.Info, ident *ast.Ident, call *ast.CallExpr) types.Type {
+	switch {
+	case r.fills == typeArgument:
+		if arguments := info.Instances[ident].TypeArgs; arguments.Len() > 0 {
+			return arguments.At(0)
+		}
+	case r.fills < len(call.Args):
+		return info.TypeOf(call.Args[r.fills])
+	}
+
+	return nil
+}
+
+var (
+	writes = check.Symbols(map[string][]string{
+		modelPath: {
+			"Attach", "AttachMissing", "AttachMissingTo", "AttachMissingWith", "AttachTo", "AttachWith",
+			"Create", "CreateMany", "CreateManyRelated", "CreateRelated", "Decrement", "Delete", "Destroy",
+			"Detach", "DetachFrom", "FirstOrCreate", "Increment", "InsertMany", "Save", "Update", "UpdateJoinRow",
+			"UpdateOrCreate", "Upsert", "Builder.Decrement", "Builder.Delete", "Builder.Increment", "Builder.Update",
+		},
+		dbPath: {
+			"Exec", "Unprepared", "DB.Exec", "DB.ExecContext", "DB.Unprepared",
+			"Query.Decrement", "Query.Delete", "Query.DeleteReturning", "Query.DeleteReturningInto", "Query.Increment",
+			"Query.Insert", "Query.InsertGetID", "Query.InsertOrIgnore", "Query.InsertReturning", "Query.InsertReturningInto",
+			"Query.InsertUsing", "Query.Truncate", "Query.Update", "Query.UpdateOrInsert", "Query.UpdateReturning",
+			"Query.UpdateReturningInto", "Query.Upsert", "Query.UpsertSet",
+		},
+	})
+
+	transactions = check.Symbols(map[string][]string{
+		dbPath: {"Transaction", "TransactionValue", "TransactionWithAttempts", "TransactionValueWithAttempts"},
+	})
+
+	// changes are the calls that a handler leaves to an action: writes,
+	// transactions and anything that reaches outside the request.
+	changes = slices.Concat(writes, transactions, check.Symbols(map[string][]string{
+		dbPath: {"DB.Begin"},
+		laravelPath + "/queue": {
+			"Dispatch", "DispatchSync", "Queue.Dispatch", "Queue.DispatchSync",
+			"PendingDispatch.Dispatch", "PendingBatch.Dispatch", "Chain.Dispatch",
+		},
+		laravelPath + "/event":        {"Dispatch"},
+		laravelPath + "/mail":         {"Send", "Queue"},
+		laravelPath + "/notification": {"Send", "SendAll", "Queue", "QueueAll"},
+		laravelPath + "/broadcast":    {"Send", "SendNow"},
+		laravelPath + "/sms":          {"Texter.Send", "Texter.Queue"},
+	}))
+)
 
 var (
 	schemaCreate = check.Symbol{Pkg: schemaPath, Name: "Create"}
@@ -46,4 +131,20 @@ func isHandler(signature *types.Signature) bool {
 	return signature.Recv() == nil && signature.TypeParams().Len() == 0 &&
 		params.Len() == 1 && check.IsPointerTo(params.At(0).Type(), webPath, "Request") &&
 		results.Len() == 1 && check.IsPointerTo(results.At(0).Type(), webPath, "Response")
+}
+
+// authorizesItself reports whether a form has the method
+// Authorize(*web.Request) error, which validation runs first.
+func authorizesItself(form types.Type) bool {
+	if form == nil {
+		return false
+	}
+
+	authorize := check.Method(form, "Authorize")
+	if authorize == nil {
+		return false
+	}
+	params := authorize.Signature().Params()
+
+	return params.Len() == 1 && check.IsPointerTo(params.At(0).Type(), webPath, "Request") && check.ReturnsError(authorize)
 }
