@@ -17,6 +17,22 @@ type Call struct {
 	Info     *types.Info
 }
 
+// Calls visits every call of a function or a method in the files.
+func Calls(info *types.Info, files []*ast.File, visit func(call Call)) {
+	for _, file := range files {
+		References(info, file, func(ident *ast.Ident, object types.Object, stack []ast.Node) {
+			function, ok := object.(*types.Func)
+			expr := CalledAt(stack)
+			if !ok || expr == nil {
+				return
+			}
+
+			s, _ := SymbolOf(function)
+			visit(Call{Expr: expr, Function: function, Symbol: s, Ident: ident, Stack: stack, Info: info})
+		})
+	}
+}
+
 // Argument returns the argument of the first parameter with one of the
 // names, and nil when there is none.
 func (c Call) Argument(names ...string) ast.Expr {

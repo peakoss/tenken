@@ -123,6 +123,21 @@ func Strings(info *types.Info, root ast.Node) []String {
 	return found
 }
 
+// ReturnedString returns the constant string of a function whose body is one
+// return statement, as in func (Post) TableName() string { return "posts" }.
+func ReturnedString(info *types.Info, function *ast.FuncDecl) (String, bool) {
+	if function.Body == nil || len(function.Body.List) != 1 {
+		return String{}, false
+	}
+	ret, ok := function.Body.List[0].(*ast.ReturnStmt)
+	if !ok || len(ret.Results) != 1 {
+		return String{}, false
+	}
+	value, ok := StringConstant(info, ret.Results[0])
+
+	return String{Value: value, At: ret.Results[0].Pos()}, ok
+}
+
 func Vars(file *ast.File) []*ast.ValueSpec {
 	var specs []*ast.ValueSpec
 	for _, decl := range file.Decls {

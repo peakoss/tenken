@@ -142,6 +142,11 @@ func (a *App) Function(function *types.Func) (Function, bool) {
 	return declared, ok && declared.Declaration.Body != nil
 }
 
+// Sources returns the files of a package that the application imports.
+func (a *App) Sources(importPath string) []string {
+	return a.sources[importPath]
+}
+
 // Position returns the file, from the root of the application, and the line
 // of pos.
 func (a *App) Position(pos token.Pos) (string, int) {

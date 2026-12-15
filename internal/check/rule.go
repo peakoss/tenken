@@ -253,3 +253,7 @@ func (p *Pass) Skipf(format string, args ...any) {
 func (p *Pass) Filename(pos token.Pos) string {
 	return p.Fset.Position(pos).Filename
 }
+
+func (p *Pass) Calls(visit func(call Call)) {
+	Calls(p.TypesInfo, p.Files, visit)
+}

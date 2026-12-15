@@ -6,6 +6,7 @@ import (
 
 const (
 	migrationsPattern = "./database/migrations"
+	modelsPattern     = "./models/..."
 )
 
 // What the rules look for in Laravel Go. A rule names the symbols it
@@ -14,6 +15,13 @@ const (
 const (
 	laravelPath = "go.laravel.com"
 	dbPath      = laravelPath + "/db"
+	schemaPath  = laravelPath + "/schema"
+)
+
+var (
+	schemaCreate = check.Symbol{Pkg: schemaPath, Name: "Create"}
+	schemaRename = check.Symbol{Pkg: schemaPath, Name: "Rename"}
+	dbTable      = check.Symbol{Pkg: dbPath, Name: "Table"}
 )
 
 var columnDefaults = []check.Symbol{
