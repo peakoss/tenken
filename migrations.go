@@ -27,9 +27,16 @@ func (m MigrationRules) NoMalformedNames(verbs ...string) MigrationRules {
 	return MigrationRules{m.add(rules.MigrationsNoMalformedNames(verbs))}
 }
 
+// NoMisorderedMigrations adds migrations/no-misordered-migrations:
+// migrations.All lists the migrations in the order of their time, oldest
+// first, and none twice.
+func (m MigrationRules) NoMisorderedMigrations() MigrationRules {
+	return MigrationRules{m.add(rules.MigrationsNoMisorderedMigrations())}
+}
+
 // All adds every built-in rule of the chain.
 func (m MigrationRules) All() MigrationRules {
-	all := Migrations().NoMalformedNames()
+	all := Migrations().NoMalformedNames().NoMisorderedMigrations()
 
 	return MigrationRules{m.with(all.rules...)}
 }
