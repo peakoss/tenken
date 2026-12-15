@@ -1,0 +1,57 @@
+package tenken
+
+import (
+	"go.peakoss.com/tenken/internal/rules"
+)
+
+// AppRules is the chain of rules that [App] starts.
+type AppRules struct{ PackageRules }
+
+func App() AppRules { return AppRules{} }
+
+// NoInit adds app/no-init: no package declares an init function, which runs
+// before the application is configured and in an order nobody chose.
+func (a AppRules) NoInit() AppRules {
+	return AppRules{a.add(rules.AppNoInit())}
+}
+
+// NoCallsTo adds a rule that nothing calls the functions and methods, written
+// as their import path and name: "database/sql.Open" or
+// "net/http.Request.FormValue". It is [PackageRules.NoCallsTo] for every
+// package.
+func (a AppRules) NoCallsTo(functions ...string) AppRules {
+	return AppRules{a.PackageRules.NoCallsTo(functions...)}
+}
+
+// NoUsesOf adds a rule that nothing uses the types, variables, constants and
+// functions, written as their import path and name: "database/sql.DB" or
+// "net/http.DefaultClient". It is [PackageRules.NoUsesOf] for every package.
+func (a AppRules) NoUsesOf(names ...string) AppRules {
+	return AppRules{a.PackageRules.NoUsesOf(names...)}
+}
+
+// NoImportsOf adds a rule that nothing imports the packages, such as
+// "./billing/..." or "github.com/stripe/stripe-go/...". It is
+// [PackageRules.NoImportsOf] for every package.
+func (a AppRules) NoImportsOf(paths ...string) AppRules {
+	return AppRules{a.PackageRules.NoImportsOf(paths...)}
+}
+
+// All adds every built-in rule of the chain.
+func (a AppRules) All() AppRules {
+	all := App().NoInit()
+
+	return AppRules{a.with(all.rules...)}
+}
+
+// Hint adds a hint, such as what to use instead, to what the rules added by
+// the method before it report.
+func (a AppRules) Hint(hint string) AppRules {
+	return AppRules{a.hint(hint)}
+}
+
+// Except exempts the directories and files that the patterns match from the
+// rules added by the method before it.
+func (a AppRules) Except(patterns ...string) AppRules {
+	return AppRules{a.except(patterns)}
+}

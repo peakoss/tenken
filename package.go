@@ -26,6 +26,10 @@ type PackageRules struct {
 // A rule is named for the patterns and what it bans, such as
 // billing/no-imports-of/handlers, or events,jobs/only-imports for "./events"
 // and "./jobs".
+//
+// The chain of a part has the same rules for the packages of the part, so
+// Events().OnlyImports("time") is the second rule above, and
+// App().NoImportsOf("./billing/...") is the rule for every package.
 func Package(patterns ...string) PackageRules {
 	return PackageRules{patterns: patterns}
 }

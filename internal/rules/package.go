@@ -158,6 +158,17 @@ func imports(pass *check.Pass) []*ast.ImportSpec {
 	return specs
 }
 
+// NoInit returns a rule that no package declares an init function.
+func NoInit(name string, patterns []string) check.Rule {
+	return check.Rule{Name: name, Scope: patterns, Check: func(pass *check.Pass) {
+		for _, function := range check.Functions(pass.Files) {
+			if function.Recv == nil && function.Name.Name == "init" {
+				pass.Reportf(function.Name.Pos(), "func init should not be declared: register what it sets up in bootstrap")
+			}
+		}
+	}}
+}
+
 // NoSubpackages returns a rule that the directories of the patterns have no
 // packages below them.
 func NoSubpackages(name string, patterns []string) check.Rule {
