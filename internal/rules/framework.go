@@ -19,6 +19,7 @@ const (
 	handlersPattern   = "./handlers/..."
 	migrationsPattern = "./database/migrations"
 	modelsPattern     = "./models/..."
+	policiesPattern   = "./policies/..."
 	routesPattern     = "./routes/..."
 )
 
