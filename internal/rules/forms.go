@@ -82,6 +82,19 @@ func FormsNoUnboundedNumbers() check.Rule {
 	})
 }
 
+// FormsNoMissingMinimums reports a string or a number of a form without a
+// minimum.
+func FormsNoMissingMinimums() check.Rule {
+	return fieldsRule("forms/no-missing-minimums", func(pass *check.Pass, f field) {
+		switch {
+		case isText(f.holds) && !f.limit(stringLimits).min && !saysWhenEmpty(f.holds):
+			pass.Reportf(f.at, "%s is a string with no minimum length: add rule.Required, rule.Min or rule.Between", f.name)
+		case isNumber(f.holds) && !f.limit(numberLimits).min && !isUnsigned(f.holds):
+			pass.Reportf(f.at, "%s is a number with no minimum: add rule.Min or rule.Between", f.name)
+		}
+	})
+}
+
 // A field is a field of a form, with the rules that rule.Field binds to it.
 // A field that no rule.Field names has none.
 type field struct {
@@ -330,6 +343,24 @@ func valueType(t types.Type) types.Type {
 	}
 }
 
+// saysWhenEmpty reports whether a field tells an input that was left empty
+// from an empty value: a pointer, or a validation.Sometimes of one.
+func saysWhenEmpty(t types.Type) bool {
+	for {
+		switch u := types.Unalias(t).(type) {
+		case *types.Pointer:
+			return true
+		case *types.Named:
+			if !check.IsNamed(u, validationPath, "Sometimes") || u.TypeArgs().Len() != 1 {
+				return false
+			}
+			t = u.TypeArgs().At(0)
+		default:
+			return false
+		}
+	}
+}
+
 func itemType(t types.Type) types.Type {
 	switch list := valueType(t).Underlying().(type) {
 	case *types.Slice:
@@ -363,4 +394,12 @@ func isNumber(t types.Type) bool {
 	basic, ok := t.Underlying().(*types.Basic)
 
 	return ok && basic.Info()&(types.IsInteger|types.IsFloat) != 0
+}
+
+// isUnsigned reports whether a field holds an unsigned integer, whose type
+// is its minimum.
+func isUnsigned(t types.Type) bool {
+	basic, ok := valueType(t).Underlying().(*types.Basic)
+
+	return ok && basic.Info()&types.IsUnsigned != 0
 }

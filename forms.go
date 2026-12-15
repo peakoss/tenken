@@ -31,9 +31,19 @@ func (f FormRules) NoUnboundedNumbers() FormRules {
 	return FormRules{f.add(rules.FormsNoUnboundedNumbers())}
 }
 
+// NoMissingMinimums adds forms/no-missing-minimums: every string and number
+// field of a form says where it starts too. A number has rule.Min or
+// rule.Between, or is unsigned. A string has rule.Required or rule.Min, or is
+// a pointer, which is nil when the user left it empty. The maximum is what
+// keeps a request small, the minimum is written down so nobody has to guess
+// whether -1 or an empty title was meant to pass.
+func (f FormRules) NoMissingMinimums() FormRules {
+	return FormRules{f.add(rules.FormsNoMissingMinimums())}
+}
+
 // All adds every built-in rule of the chain.
 func (f FormRules) All() FormRules {
-	return FormRules{f.with(Forms().NoUnboundedStrings().NoUnboundedNumbers().rules...)}
+	return FormRules{f.with(Forms().NoUnboundedStrings().NoUnboundedNumbers().NoMissingMinimums().rules...)}
 }
 
 // Hint adds a hint, such as what to use instead, to what the rules added by
