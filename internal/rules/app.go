@@ -60,6 +60,13 @@ func AppNoBackgroundContext() check.Rule {
 		"context.Background", "context.TODO"))
 }
 
+// AppNoHTTPClient reports a request made with net/http instead of the
+// framework.
+func AppNoHTTPClient() check.Rule {
+	return NoUsesOf("app/no-http-client", "should use go.laravel.com/httpclient instead of %s",
+		"net/http.Get", "net/http.Head", "net/http.Post", "net/http.PostForm", "net/http.DefaultClient")
+}
+
 func outsideMain(rule check.Rule) check.Rule {
 	rule.Except = []string{"."}
 

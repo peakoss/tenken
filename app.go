@@ -49,6 +49,13 @@ func (a AppRules) NoBackgroundContext() AppRules {
 	return AppRules{a.add(rules.AppNoBackgroundContext())}
 }
 
+// NoHTTPClient adds app/no-http-client: nothing calls http.Get, http.Head,
+// http.Post or http.PostForm or uses http.DefaultClient. The httpclient
+// package of the framework makes requests that a test can fake.
+func (a AppRules) NoHTTPClient() AppRules {
+	return AppRules{a.add(rules.AppNoHTTPClient())}
+}
+
 // NoCallsTo adds a rule that nothing calls the functions and methods, written
 // as their import path and name: "database/sql.Open" or
 // "net/http.Request.FormValue". It is [PackageRules.NoCallsTo] for every
@@ -74,7 +81,7 @@ func (a AppRules) NoImportsOf(paths ...string) AppRules {
 // All adds every built-in rule of the chain.
 func (a AppRules) All() AppRules {
 	all := App().NoInit().
-		NoWallClock().NoSleep().NoPrint().NoExit().NoBackgroundContext()
+		NoWallClock().NoSleep().NoPrint().NoExit().NoBackgroundContext().NoHTTPClient()
 
 	return AppRules{a.with(all.rules...)}
 }
