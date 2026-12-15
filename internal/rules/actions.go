@@ -1,0 +1,45 @@
+package rules
+
+import (
+	"go/types"
+	"slices"
+
+	"go.peakoss.com/tenken/internal/check"
+)
+
+var vagueVerbs = []string{"Do", "Execute", "Handle", "Invoke", "Manage", "Perform", "Process", "Run"}
+
+// ActionsOnlyFunctions reports a method that does the work of an action.
+func ActionsOnlyFunctions() check.Rule {
+	return check.Rule{
+		Name:  "actions/only-functions",
+		Scope: []string{actionsPattern},
+		Check: func(pass *check.Pass) {
+			for _, declaration := range check.Functions(pass.Files) {
+				object, ok := pass.TypesInfo.Defs[declaration.Name].(*types.Func)
+				if ok && declaration.Recv != nil && doesAction(object) {
+					receiver := "its type"
+					if named := check.NamedType(object.Signature().Recv().Type()); named != nil {
+						receiver = named.Obj().Name()
+					}
+					pass.Reportf(declaration.Name.Pos(), "method %s.%s should be a function", receiver, object.Name())
+				}
+			}
+		},
+	}
+}
+
+// doesAction reports whether a method does the work of an action: it takes
+// a context or a request first, or is named like Handle or Run.
+func doesAction(method *types.Func) bool {
+	if slices.Contains(vagueVerbs, method.Name()) {
+		return true
+	}
+	params := method.Signature().Params()
+	if params.Len() == 0 {
+		return false
+	}
+	first := params.At(0).Type()
+
+	return check.IsContext(first) || check.IsPointerTo(first, webPath, "Request")
+}
