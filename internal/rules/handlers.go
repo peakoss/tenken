@@ -54,3 +54,18 @@ func HandlersNoUnauthorizedChanges() check.Rule {
 		}
 	})
 }
+
+// HandlersNoValidationBeforeAuthorization reports a handler that validates
+// input before it authorizes.
+func HandlersNoValidationBeforeAuthorization() check.Rule {
+	return handlerRule("handlers/no-validation-before-authorization", func(pass *check.Pass, handler handler) {
+		authorized := slices.IndexFunc(handler.steps, func(s step) bool { return s.authorizes })
+		if authorized < 0 {
+			return
+		}
+
+		if read := slices.IndexFunc(handler.steps[:authorized], func(s step) bool { return s.input }); read >= 0 {
+			pass.Reportf(handler.steps[read].at, "%s calls %s before auth.Authorize", handler.name, handler.steps[read].name)
+		}
+	})
+}

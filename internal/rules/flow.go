@@ -24,6 +24,7 @@ type step struct {
 	order token.Pos
 
 	authorizes bool
+	input      bool
 	action     bool
 	change     bool
 	authorized bool
@@ -107,7 +108,7 @@ func (f *flow) walk(info *types.Info, body *ast.BlockStmt, visiting map[*ast.Blo
 
 // stepsAt returns the steps of one reference of a handler: the call of an
 // action, the steps of a function of the application it calls, or a call of
-// the framework that authorizes or changes something.
+// the framework that authorizes, reads input or changes something.
 func (f *flow) stepsAt(info *types.Info, ident *ast.Ident, object types.Object, stack []ast.Node, visiting map[*ast.BlockStmt]bool) []step {
 	call := check.CalledAt(stack)
 	at := step{at: ident.Pos(), order: ident.End(), conditional: check.Conditional(stack)}
@@ -133,10 +134,13 @@ func (f *flow) stepsAt(info *types.Info, ident *ast.Ident, object types.Object, 
 	at.name = s.String()
 	at.authorizes = slices.Contains(authorizations, s)
 	at.change = slices.Contains(changes, s)
-	if read, reads := readers[s]; reads && read.validates && call != nil && authorizesItself(read.filled(info, ident, call)) {
-		at.authorizes = true
+	if read, reads := readers[s]; reads {
+		at.input = read.input
+		if read.validates && call != nil && authorizesItself(read.filled(info, ident, call)) {
+			at.authorizes, at.input = true, false
+		}
 	}
-	if !at.authorizes && !at.change {
+	if !at.authorizes && !at.input && !at.change {
 		return nil
 	}
 

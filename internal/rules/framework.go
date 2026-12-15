@@ -45,19 +45,25 @@ var authorizations = []check.Symbol{{Pkg: authPath, Name: "Authorize"}, {Pkg: au
 const typeArgument = -1
 
 // A reader is a method of web.Request that fills a value from the request:
-// one of its arguments, or its type argument, and validates it.
+// one of its arguments, or its type argument. It validates the value, or it
+// reads input that a user sent, or both.
 type reader struct {
 	fills     int
 	validates bool
+	input     bool
 }
 
 var readers = map[check.Symbol]reader{
-	{Pkg: webPath, Name: "Request.Validate"}:        {fills: typeArgument, validates: true},
-	{Pkg: webPath, Name: "Request.ValidateIn"}:      {fills: typeArgument, validates: true},
-	{Pkg: webPath, Name: "Request.ValidateInto"}:    {fills: 0, validates: true},
-	{Pkg: webPath, Name: "Request.ValidateIntoBag"}: {fills: 1, validates: true},
+	{Pkg: webPath, Name: "Request.Validate"}:        {fills: typeArgument, validates: true, input: true},
+	{Pkg: webPath, Name: "Request.ValidateIn"}:      {fills: typeArgument, validates: true, input: true},
+	{Pkg: webPath, Name: "Request.ValidateInto"}:    {fills: 0, validates: true, input: true},
+	{Pkg: webPath, Name: "Request.ValidateIntoBag"}: {fills: 1, validates: true, input: true},
 	{Pkg: webPath, Name: "Request.Query"}:           {fills: typeArgument, validates: true},
 	{Pkg: webPath, Name: "Request.QueryInto"}:       {fills: 0, validates: true},
+	{Pkg: webPath, Name: "Request.Bind"}:            {fills: typeArgument, input: true},
+	{Pkg: webPath, Name: "Request.BindInto"}:        {fills: 0, input: true},
+	{Pkg: webPath, Name: "Request.JSON"}:            {fills: typeArgument, input: true},
+	{Pkg: webPath, Name: "Request.JSONInto"}:        {fills: 0, input: true},
 }
 
 var readerSymbols = slices.SortedFunc(maps.Keys(readers), check.Symbol.Compare)

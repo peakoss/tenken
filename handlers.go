@@ -41,9 +41,17 @@ func (h HandlerRules) NoUnauthorizedChanges() HandlerRules {
 	return HandlerRules{h.add(rules.HandlersNoUnauthorizedChanges())}
 }
 
+// NoValidationBeforeAuthorization adds
+// handlers/no-validation-before-authorization: a handler that authorizes does
+// so before it validates or binds input, so a user who may not act gets the
+// denial and learns nothing from the validation errors.
+func (h HandlerRules) NoValidationBeforeAuthorization() HandlerRules {
+	return HandlerRules{h.add(rules.HandlersNoValidationBeforeAuthorization())}
+}
+
 // All adds every built-in rule of the chain.
 func (h HandlerRules) All() HandlerRules {
-	all := Handlers().OnlyResourceNames().NoUnauthorizedChanges()
+	all := Handlers().OnlyResourceNames().NoUnauthorizedChanges().NoValidationBeforeAuthorization()
 
 	return HandlerRules{h.with(all.rules...)}
 }
