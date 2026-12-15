@@ -29,6 +29,13 @@ func (a AppRules) NoSleep() AppRules {
 	return AppRules{a.add(rules.AppNoSleep())}
 }
 
+// NoPrint adds app/no-print: nothing prints debugging output with fmt.Print,
+// fmt.Printf, fmt.Println, print, println, debug.PrintStack or
+// runtime.Breakpoint. The application logs with log/slog or another logger.
+func (a AppRules) NoPrint() AppRules {
+	return AppRules{a.add(rules.AppNoPrint())}
+}
+
 // NoCallsTo adds a rule that nothing calls the functions and methods, written
 // as their import path and name: "database/sql.Open" or
 // "net/http.Request.FormValue". It is [PackageRules.NoCallsTo] for every
@@ -54,7 +61,7 @@ func (a AppRules) NoImportsOf(paths ...string) AppRules {
 // All adds every built-in rule of the chain.
 func (a AppRules) All() AppRules {
 	all := App().NoInit().
-		NoWallClock().NoSleep()
+		NoWallClock().NoSleep().NoPrint()
 
 	return AppRules{a.with(all.rules...)}
 }

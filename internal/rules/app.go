@@ -41,6 +41,12 @@ func AppNoSleep() check.Rule {
 		"should wait on a timer and ctx.Done(), or dispatch a delayed job, instead of calling %s", "time.Sleep"))
 }
 
+// AppNoPrint reports a call that prints debugging output.
+func AppNoPrint() check.Rule {
+	return NoUsesOf("app/no-print", "should use log/slog instead of %s",
+		"fmt.Print", "fmt.Printf", "fmt.Println", "print", "println", "runtime/debug.PrintStack", "runtime.Breakpoint")
+}
+
 func outsideMain(rule check.Rule) check.Rule {
 	rule.Except = []string{"."}
 
