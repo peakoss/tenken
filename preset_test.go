@@ -1,7 +1,9 @@
 package tenken
 
 import (
+	"os"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -40,6 +42,21 @@ func TestStrictHoldsTheRulesOfTheOtherPresets(t *testing.T) {
 			if !slices.Contains(strict, name) {
 				t.Errorf("Strict has no rule %s", name)
 			}
+		}
+	}
+}
+
+func TestEveryRuleIsDescribedInTheDocs(t *testing.T) {
+	t.Parallel()
+
+	docs, err := os.ReadFile("docs/rules.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range names(everyRule()) {
+		if !strings.Contains(string(docs), "| `"+name+"` ") {
+			t.Errorf("docs/rules.md has no row for %s", name)
 		}
 	}
 }

@@ -10,6 +10,9 @@
 // [ActionPattern] are the presets, a chain such as
 // Handlers().NoUnauthorizedChanges().NoMassAssignment() adds rules one by one,
 // and [Package] starts a custom rule.
+//
+// Every rule is described in
+// https://github.com/peakoss/tenken/blob/main/docs/rules.md.
 package tenken
 
 import (
