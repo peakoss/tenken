@@ -58,9 +58,16 @@ func (h HandlerRules) NoMassAssignment() HandlerRules {
 	return HandlerRules{h.add(rules.HandlersNoMassAssignment())}
 }
 
+// NoMultipleActions adds handlers/no-multiple-actions: a handler calls at
+// most one action, itself and in what it calls. Two steps that belong
+// together are one action that calls the other.
+func (h HandlerRules) NoMultipleActions() HandlerRules {
+	return HandlerRules{h.add(rules.HandlersNoMultipleActions())}
+}
+
 // All adds every built-in rule of the chain.
 func (h HandlerRules) All() HandlerRules {
-	all := Handlers().OnlyResourceNames().NoUnauthorizedChanges().NoValidationBeforeAuthorization().NoMassAssignment()
+	all := Handlers().OnlyResourceNames().NoUnauthorizedChanges().NoValidationBeforeAuthorization().NoMassAssignment().NoMultipleActions()
 
 	return HandlerRules{h.with(all.rules...)}
 }

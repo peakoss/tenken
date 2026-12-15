@@ -71,6 +71,23 @@ func HandlersNoValidationBeforeAuthorization() check.Rule {
 	})
 }
 
+// HandlersNoMultipleActions reports a handler that calls more than one action.
+func HandlersNoMultipleActions() check.Rule {
+	return handlerRule("handlers/no-multiple-actions", func(pass *check.Pass, handler handler) {
+		var actions []step
+		var names []string
+		for _, s := range handler.steps {
+			if s.action {
+				actions = append(actions, s)
+				names = append(names, s.name)
+			}
+		}
+		if len(actions) > 1 {
+			pass.Reportf(actions[1].at, "%s calls %d actions (%s), want at most 1", handler.name, len(actions), strings.Join(names, ", "))
+		}
+	})
+}
+
 // HandlersNoMassAssignment reports a handler that fills a model from the
 // request.
 func HandlersNoMassAssignment() check.Rule {
