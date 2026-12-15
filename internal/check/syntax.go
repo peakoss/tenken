@@ -1,0 +1,110 @@
+package check
+
+import (
+	"go/ast"
+	"go/constant"
+	"go/token"
+	"go/types"
+)
+
+// References visits every identifier under root that refers to an object,
+// with the path of nodes from root down to it.
+func References(info *types.Info, root ast.Node, visit func(ident *ast.Ident, object types.Object, stack []ast.Node)) {
+	var stack []ast.Node
+	ast.Inspect(root, func(node ast.Node) bool {
+		if node == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+		stack = append(stack, node)
+
+		if ident, ok := node.(*ast.Ident); ok {
+			if object := info.Uses[ident]; object != nil {
+				visit(ident, object, stack)
+			}
+		}
+
+		return true
+	})
+}
+
+// A Use is an identifier that refers to a symbol.
+type Use struct {
+	Ident  *ast.Ident
+	Symbol Symbol
+}
+
+func Uses(info *types.Info, file *ast.File) []Use {
+	var found []Use
+	References(info, file, func(ident *ast.Ident, object types.Object, _ []ast.Node) {
+		if s, ok := SymbolOf(object); ok {
+			found = append(found, Use{Ident: ident, Symbol: s})
+		}
+	})
+
+	return found
+}
+
+// CalledAt returns the call whose function is the identifier at the end of
+// stack, as in f(), pkg.F(), x.M() or F[T](), and nil for any other use.
+func CalledAt(stack []ast.Node) *ast.CallExpr {
+	child := stack[len(stack)-1]
+	for i := len(stack) - 2; i >= 0; i-- {
+		switch parent := stack[i].(type) {
+		case *ast.SelectorExpr:
+			if parent.Sel != child {
+				return nil
+			}
+		case *ast.IndexExpr:
+			if parent.X != child {
+				return nil
+			}
+		case *ast.IndexListExpr:
+			if parent.X != child {
+				return nil
+			}
+		case *ast.ParenExpr:
+		case *ast.CallExpr:
+			if parent.Fun == child {
+				return parent
+			}
+
+			return nil
+		default:
+			return nil
+		}
+		child = stack[i]
+	}
+
+	return nil
+}
+
+// StringConstant returns the value of an expression that is a constant
+// string.
+func StringConstant(info *types.Info, expression ast.Expr) (string, bool) {
+	value := info.Types[expression].Value
+	if value == nil || value.Kind() != constant.String {
+		return "", false
+	}
+
+	return constant.StringVal(value), true
+}
+
+// A String is a constant string and where it is written.
+type String struct {
+	Value string
+	At    token.Pos
+}
+
+func Functions(files []*ast.File) []*ast.FuncDecl {
+	var declarations []*ast.FuncDecl
+	for _, file := range files {
+		for _, decl := range file.Decls {
+			if declaration, ok := decl.(*ast.FuncDecl); ok {
+				declarations = append(declarations, declaration)
+			}
+		}
+	}
+
+	return declarations
+}
