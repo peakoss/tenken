@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"go/types"
 	"path"
+	"slices"
 	"strings"
 	"sync"
 	"unicode"
@@ -15,6 +16,19 @@ import (
 type Symbol struct {
 	Pkg  string
 	Name string
+}
+
+// Symbols lists the names of each package as symbols, sorted.
+func Symbols(byPackage map[string][]string) []Symbol {
+	var list []Symbol
+	for pkg, names := range byPackage {
+		for _, name := range names {
+			list = append(list, Symbol{Pkg: pkg, Name: name})
+		}
+	}
+	slices.SortFunc(list, Symbol.Compare)
+
+	return list
 }
 
 // ParseSymbol parses a symbol written as its import path and name, such as

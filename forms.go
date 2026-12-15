@@ -1,0 +1,40 @@
+package tenken
+
+import (
+	"go.peakoss.com/tenken/internal/rules"
+)
+
+// FormRules is the chain of rules that [Forms] starts.
+type FormRules struct{ chain }
+
+// Forms starts a chain of rules about the forms: the structs whose Rules
+// method binds rules to their fields with rule.Field, wherever they are. A
+// validation.Sometimes[T] field and a pointer are checked like the T they
+// hold.
+func Forms() FormRules { return FormRules{} }
+
+// NoUnboundedStrings adds forms/no-unbounded-strings: every string field of a
+// form has a maximum length, with rule.Max, rule.Between or rule.Size, which
+// count characters, or a rule that fixes its shape, such as rule.In,
+// rule.UUID or rule.Email. The strings of a list have theirs in rule.Each.
+// Without a maximum, a user can send a title as large as the request may be.
+func (f FormRules) NoUnboundedStrings() FormRules {
+	return FormRules{f.add(rules.FormsNoUnboundedStrings())}
+}
+
+// All adds every built-in rule of the chain.
+func (f FormRules) All() FormRules {
+	return FormRules{f.with(Forms().NoUnboundedStrings().rules...)}
+}
+
+// Hint adds a hint, such as what to use instead, to what the rules added by
+// the method before it report.
+func (f FormRules) Hint(hint string) FormRules {
+	return FormRules{f.hint(hint)}
+}
+
+// Except exempts the directories and files that the patterns match from the
+// rules added by the method before it.
+func (f FormRules) Except(patterns ...string) FormRules {
+	return FormRules{f.except(patterns)}
+}
