@@ -28,3 +28,10 @@ func PoliciesOnlyAbilities() check.Rule {
 		},
 	}
 }
+
+// PoliciesNoUpwardImports reports a policy that imports a package that uses
+// the policies.
+func PoliciesNoUpwardImports() check.Rule {
+	return NoImportsOf("policies/no-upward-imports", []string{policiesPattern},
+		layer("actions", "bootstrap", "commands", "database", "handlers", "jobs", "listeners", "routes")...)
+}

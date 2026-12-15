@@ -18,9 +18,16 @@ func (p PolicyRules) OnlyAbilities() PolicyRules {
 	return PolicyRules{p.add(rules.PoliciesOnlyAbilities())}
 }
 
+// NoUpwardImports adds policies/no-upward-imports: the policies import none
+// of the packages that use them, such as handlers and actions, and none of
+// the HTTP packages of the framework.
+func (p PolicyRules) NoUpwardImports() PolicyRules {
+	return PolicyRules{p.add(rules.PoliciesNoUpwardImports())}
+}
+
 // All adds every built-in rule of the chain.
 func (p PolicyRules) All() PolicyRules {
-	return PolicyRules{p.with(Policies().OnlyAbilities().rules...)}
+	return PolicyRules{p.with(Policies().OnlyAbilities().NoUpwardImports().rules...)}
 }
 
 // Hint adds a hint, such as what to use instead, to what the rules added by
