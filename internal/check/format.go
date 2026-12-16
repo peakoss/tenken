@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"unicode"
@@ -65,7 +66,7 @@ func (a *App) Format(v Violation, format Format) string {
 	gutter := ""
 	if v.File != "" {
 		gutter = strings.Repeat(" ", len(strconv.Itoa(v.Line)))
-		lines = append(lines, gutter+paint(blue, "--> ")+a.link(v))
+		lines = append(lines, gutter+paint(blue, "--> ")+a.link(v, format.Color))
 		if source, ok := a.sourceLine(v.File, v.Line); ok {
 			before, length := underline(source, v.Column)
 			lines = append(lines,
@@ -83,9 +84,17 @@ func (a *App) Format(v Violation, format Format) string {
 }
 
 // link writes file:line:column, which editors and terminals open on a click
-// when go test ran in the root of the application.
-func (a *App) link(v Violation) string {
-	return fmt.Sprintf("%s:%d:%d", v.File, v.Line, v.Column)
+// when go test ran in the root of the application. In color, it is also a
+// terminal hyperlink to the file, which opens wherever go test ran.
+func (a *App) link(v Violation, color bool) string {
+	text := fmt.Sprintf("%s:%d:%d", v.File, v.Line, v.Column)
+	if !color {
+		return text
+	}
+
+	url := "file://" + filepath.ToSlash(filepath.Join(a.root, filepath.FromSlash(v.File)))
+
+	return "\x1b]8;;" + url + "\x1b\\" + text + "\x1b]8;;\x1b\\"
 }
 
 func (a *App) sourceLine(file string, line int) (string, bool) {

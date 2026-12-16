@@ -15,6 +15,7 @@ func TestFormat(t *testing.T) {
 	}
 	app := &App{root: root}
 	v := Violation{File: "posts.go", Line: 3, Column: 27, Message: `no route is named "posts.list"`, Hint: "name a route"}
+	link := "\x1b]8;;file://" + filepath.ToSlash(filepath.Join(root, "posts.go")) + "\x1b\\posts.go:3:27\x1b]8;;\x1b\\"
 
 	tests := []struct {
 		format Format
@@ -28,7 +29,7 @@ func TestFormat(t *testing.T) {
 			"  |                              ^^^^^^^^^^^^\n" +
 			"  = hint: name a route\n"},
 		{Format{Color: true}, "\x1b[1;31merror\x1b[0m\x1b[1m: no route is named \"posts.list\"\x1b[0m\n" +
-			" \x1b[1;34m--> \x1b[0mposts.go:3:27\n" +
+			" \x1b[1;34m--> \x1b[0m" + link + "\n" +
 			" \x1b[1;34m |\x1b[0m\n" +
 			"\x1b[1;34m3 |\x1b[0m     return web.RedirectRoute(\"posts.list\")\n" +
 			" \x1b[1;34m |\x1b[0m                              \x1b[1;31m^^^^^^^^^^^^\x1b[0m\n" +
