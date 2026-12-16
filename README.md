@@ -53,8 +53,14 @@ Run it with your own tests and see the errors:
 ```console
 $ go test ./...
 --- FAIL: TestArch/handlers/no-unauthorized-changes (0.00s)
-    handlers/posts/posts.go:42:12: Destroy calls actions.DeletePost without calling auth.Authorize first
+    error: Destroy calls actions.DeletePost without calling auth.Authorize first
+      --> handlers/posts/posts.go:42:12
+       |
+    42 |     if err := actions.DeletePost(r, &post); err != nil {
+       |               ^^^^^^^^^^^^^^^^^^
 ```
+
+`go test -json` prints one line a violation, for agents and editors.
 
 ## Presets
 

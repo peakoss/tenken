@@ -255,7 +255,12 @@ func TestGoTestPrintsWhereARuleIsBroken(t *testing.T) {
 	want := strings.Join([]string{
 		"--- FAIL: TestArch (s)",
 		"    --- FAIL: TestArch/routes/no-unknown-names (s)",
-		`        handlers/posts/posts.go:160:27: no route is named "hoem"`,
+		`        error: no route is named "hoem"`,
+		"           --> handlers/posts/posts.go:160:27",
+		"            |",
+		`        160 |     return web.RedirectRoute("hoem")`,
+		"            |                              ^^^^^^",
+		"        ",
 		"FAIL",
 		"FAIL\tapp/tests/arch\ts",
 		"FAIL",
@@ -263,6 +268,11 @@ func TestGoTestPrintsWhereARuleIsBroken(t *testing.T) {
 	}, "\n")
 	if got := regexp.MustCompile(`\d+\.\d+s`).ReplaceAllString(output, "s"); got != want {
 		t.Errorf("go test printed:\n%s\nwant:\n%s", got, want)
+	}
+
+	output, _ = goTest(t, root, "-count=1", "-json", "-run", "TestArch/routes")
+	if want := `handlers/posts/posts.go:160:27: no route is named \"hoem\"`; !strings.Contains(output, want) {
+		t.Errorf("go test -json printed:\n%s\nwant a line with:\n%s", output, want)
 	}
 }
 
@@ -486,7 +496,7 @@ func goTest(t *testing.T, root string, args ...string) (string, error) {
 
 	command := exec.CommandContext(t.Context(), "go", slices.Concat([]string{"test"}, args, []string{"./tests/arch"})...)
 	command.Dir = root
-	command.Env = append(os.Environ(), "GOWORK=off")
+	command.Env = append(os.Environ(), "GOWORK=off", "NO_COLOR=1")
 	output, err := command.CombinedOutput()
 
 	return string(output), err

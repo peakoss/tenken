@@ -18,7 +18,8 @@ func TestArch(t *testing.T) {
 
 ```text
 --- FAIL: TestArch/models/no-imports-of/handlers (0.00s)
-    models/post.go:7:2: models should not import app/handlers/posts
+    error: models should not import app/handlers/posts
+      --> models/post.go:7:2
 ```
 
 ### Parts
@@ -110,8 +111,8 @@ func TestArch(t *testing.T) {
 ```
 
 ```text
---- FAIL: TestArch/api/no-map-responses (0.00s)
-    handlers/api/posts/posts.go:24:18: should respond with a struct instead of a map
+error[api/no-map-responses]: should respond with a struct instead of a map
+  --> handlers/api/posts/posts.go:24:18
 ```
 
 Without a scope, `Check` runs for every package of the application. `Except` and `Hint` work on your own rule like on any other.

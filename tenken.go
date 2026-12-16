@@ -38,6 +38,7 @@ func Test(t *testing.T, sets ...Set) {
 		t.Fatal(err)
 	}
 
+	format := check.FormatFromEnv()
 	rules := preset.checks()
 	app.Resolve(rules...)
 	for i := range rules {
@@ -45,7 +46,7 @@ func Test(t *testing.T, sets ...Set) {
 			violations, skipped := app.Check(&rules[i])
 
 			for _, violation := range violations {
-				printLine(t, violation.String())
+				printLine(t, app.Format(violation, format))
 			}
 			switch {
 			case len(violations) > 0:
