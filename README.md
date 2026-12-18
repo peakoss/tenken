@@ -48,19 +48,30 @@ func TestArch(t *testing.T) {
 }
 ```
 
-Run it with your own tests and see the errors:
+Run it and see the result of every rule:
 
 ```console
-$ go test ./...
---- FAIL: TestArch/handlers/no-unauthorized-changes (0.00s)
-    error: Destroy calls actions.DeletePost without calling auth.Authorize first
-      --> handlers/posts/posts.go:42:12
-       |
-    42 |     if err := actions.DeletePost(r, &post); err != nil {
-       |               ^^^^^^^^^^^^^^^^^^
+$ go -C tests/arch test
+
+  ✓ database/no-unknown-tables
+  ✓ routes/no-unknown-names
+  ...
+
+  error[handlers/no-unauthorized-changes]: Destroy calls actions.DeletePost without calling auth.Authorize first
+    --> handlers/posts/posts.go:42:12
+     |
+  42 |     if err := actions.DeletePost(r, &post); err != nil {
+     |               ^^^^^^^^^^^^^^^^^^
+
+  51 passed, 1 failed, 0 skipped
+
+--- FAIL: TestArch (0.41s)
+FAIL
+exit status 1
+FAIL	app/tests/arch	0.62s
 ```
 
-`go test -json` prints one line a violation, for agents and editors.
+`go test ./...` runs it with your own tests and prints the report when a rule fails. `go test -json` reports every rule as a subtest, with one line per violation, for agents and editors.
 
 ## Presets
 

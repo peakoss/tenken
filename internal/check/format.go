@@ -10,12 +10,12 @@ import (
 	"unicode"
 )
 
-// A Format is how Test prints a violation: with its line of source and a
-// caret under what it is about, like cargo. go test pipes what a test prints,
-// so the test can't see whether it writes to a terminal: the output is in
-// color unless NO_COLOR or CI is set or TERM is dumb, and FORCE_COLOR turns
-// color back on, such as in CI. Under go test -json, a violation is one line,
-// file:line:column: message, for the tools that read it.
+// A Format is how Test prints what the rules found: one report, or under go
+// test -json, where every rule is a subtest, one line a violation,
+// file:line:column: message, for the tools that read it. go
+// test pipes what a test prints, so the test can't see whether it writes to a
+// terminal: the report is in color unless NO_COLOR or CI is set or TERM is
+// dumb, and FORCE_COLOR turns color back on, such as in CI.
 type Format struct {
 	Line  bool
 	Color bool
@@ -34,39 +34,41 @@ func FormatFromEnv() Format {
 }
 
 const (
-	reset = "\x1b[0m"
-	bold  = "\x1b[1m"
-	red   = "\x1b[1;31m"
-	blue  = "\x1b[1;34m"
-	cyan  = "\x1b[1;36m"
+	reset  = "\x1b[0m"
+	bold   = "\x1b[1m"
+	red    = "\x1b[1;31m"
+	green  = "\x1b[32m"
+	yellow = "\x1b[33m"
+	blue   = "\x1b[1;34m"
+	cyan   = "\x1b[1;36m"
 )
 
-// Format writes a violation in the format:
-//
-//	error: no route is named "posts.list"
-//	   --> handlers/posts/posts.go:115:27
-//	    |
-//	115 |     return web.RedirectRoute("posts.list")
-//	    |                              ^^^^^^^^^^^^
-//	    = hint: ...
-func (a *App) Format(v Violation, format Format) string {
-	if format.Line {
-		return v.String()
-	}
-
-	paint := func(code, text string) string {
-		if !format.Color {
+func painter(color bool) func(code, text string) string {
+	return func(code, text string) string {
+		if !color {
 			return text
 		}
 
 		return code + text + reset
 	}
+}
 
-	lines := []string{paint(red, "error") + paint(bold, ": "+v.Message)}
+// Format writes a violation of the rule in the format:
+//
+//	error[routes/no-unknown-names]: no route is named "posts.list"
+//	   --> handlers/posts/posts.go:115:27
+//	    |
+//	115 |     return web.RedirectRoute("posts.list")
+//	    |                              ^^^^^^^^^^^^
+//	    = hint: ...
+func (a *App) Format(rule string, v Violation, color bool) string {
+	paint := painter(color)
+
+	lines := []string{paint(red, "error["+rule+"]") + paint(bold, ": "+v.Message)}
 	gutter := ""
 	if v.File != "" {
 		gutter = strings.Repeat(" ", len(strconv.Itoa(v.Line)))
-		lines = append(lines, gutter+paint(blue, "--> ")+a.link(v, format.Color))
+		lines = append(lines, gutter+paint(blue, "--> ")+a.link(v, color))
 		if source, ok := a.sourceLine(v.File, v.Line); ok {
 			before, length := underline(source, v.Column)
 			lines = append(lines,

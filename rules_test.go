@@ -247,20 +247,24 @@ func TestGoTestPrintsWhereARuleIsBroken(t *testing.T) {
 
 	root := copyApp(t, defaultApp, replace("handlers/posts/posts.go", `web.RedirectRoute("home")`, `web.RedirectRoute("hoem")`))
 
-	output, err := goTest(t, root, "-count=1", "-run", "TestArch/routes")
+	output, err := goTest(t, root, "-count=1", "-run", "TestArch/(routes|views)/no-unknown-(names|views)")
 	if err == nil {
 		t.Fatalf("go test passed an application that breaks a rule:\n%s", output)
 	}
 
 	want := strings.Join([]string{
+		"",
+		"  ✓ views/no-unknown-views",
+		"",
+		`  error[routes/no-unknown-names]: no route is named "hoem"`,
+		"     --> handlers/posts/posts.go:160:27",
+		"      |",
+		`  160 |     return web.RedirectRoute("hoem")`,
+		"      |                              ^^^^^^",
+		"",
+		"  1 passed, 1 failed, 0 skipped",
+		"",
 		"--- FAIL: TestArch (s)",
-		"    --- FAIL: TestArch/routes/no-unknown-names (s)",
-		`        error: no route is named "hoem"`,
-		"           --> handlers/posts/posts.go:160:27",
-		"            |",
-		`        160 |     return web.RedirectRoute("hoem")`,
-		"            |                              ^^^^^^",
-		"        ",
 		"FAIL",
 		"FAIL\tapp/tests/arch\ts",
 		"FAIL",
@@ -270,7 +274,7 @@ func TestGoTestPrintsWhereARuleIsBroken(t *testing.T) {
 		t.Errorf("go test printed:\n%s\nwant:\n%s", got, want)
 	}
 
-	output, _ = goTest(t, root, "-count=1", "-json", "-run", "TestArch/routes")
+	output, _ = goTest(t, root, "-count=1", "-json", "-run", "TestArch/routes/no-unknown-names")
 	if want := `handlers/posts/posts.go:160:27: no route is named \"hoem\"`; !strings.Contains(output, want) {
 		t.Errorf("go test -json printed:\n%s\nwant a line with:\n%s", output, want)
 	}

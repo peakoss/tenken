@@ -17,9 +17,8 @@ func TestArch(t *testing.T) {
 ```
 
 ```text
---- FAIL: TestArch/models/no-imports-of/handlers (0.00s)
-    error: models should not import app/handlers/posts
-      --> models/post.go:7:2
+error[models/no-imports-of/handlers]: models should not import app/handlers/posts
+ --> models/post.go:7:2
 ```
 
 ### Parts

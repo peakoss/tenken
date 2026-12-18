@@ -5,11 +5,9 @@
 //		tenken.Test(t, tenken.Strict())
 //	}
 //
-// Every rule runs as a subtest named after it, such as
-// handlers/no-unauthorized-changes. [Essentials], [Security], [Strict] and
-// [ActionPattern] are the presets, a chain such as
-// Handlers().NoUnauthorizedChanges().NoMassAssignment() adds rules one by one,
-// and [Package] starts a custom rule.
+// [Essentials], [Security], [Strict] and [ActionPattern] are the presets, a
+// chain such as Handlers().NoUnauthorizedChanges().NoMassAssignment() adds
+// rules one by one, and [Package] starts a custom rule.
 //
 // Every rule is described in
 // https://github.com/peakoss/tenken/blob/main/docs/rules.md.
@@ -17,14 +15,17 @@ package tenken
 
 import (
 	"fmt"
+	"os"
+	"slices"
 	"sync"
 	"testing"
 
 	"go.peakoss.com/tenken/internal/check"
 )
 
-// Test checks the application that holds the test against the rules, each in
-// a subtest named after the rule.
+// Test checks the application that holds the test against the rules and
+// prints a report of them. Every rule is a subtest named after it, so -run
+// picks the rules to check, and go test -json reports them one by one.
 func Test(t *testing.T, sets ...Set) {
 	t.Helper()
 
@@ -41,21 +42,28 @@ func Test(t *testing.T, sets ...Set) {
 	format := check.FormatFromEnv()
 	rules := preset.checks()
 	app.Resolve(rules...)
+
+	var results []check.Result
 	for i := range rules {
 		t.Run(rules[i].Name, func(t *testing.T) {
-			violations, skipped := app.Check(&rules[i])
+			result := check.Result{Rule: rules[i].Name}
+			result.Violations, result.Skipped = app.Check(&rules[i])
+			results = append(results, result)
 
-			for _, violation := range violations {
-				printLine(t, app.Format(violation, format))
-			}
-			switch {
-			case len(violations) > 0:
-				t.Fail()
-			case skipped != "":
-				printLine(t, skipped)
-				t.SkipNow()
+			if format.Line {
+				printLines(t, result)
 			}
 		})
+	}
+	if format.Line || len(results) == 0 {
+		return
+	}
+
+	if _, err := fmt.Fprint(os.Stdout, app.Report(results, format.Color)); err != nil {
+		t.Error(err)
+	}
+	if slices.ContainsFunc(results, check.Result.Failed) {
+		t.Fail()
 	}
 }
 
@@ -85,6 +93,23 @@ func load(dir string) (*check.App, error) {
 	loaded[root] = app
 
 	return app, nil
+}
+
+// printLines prints the violations of a rule one a line and fails or skips
+// the subtest of the rule.
+func printLines(t *testing.T, result check.Result) {
+	t.Helper()
+
+	for _, violation := range result.Violations {
+		printLine(t, violation.String())
+	}
+	switch {
+	case result.Failed():
+		t.Fail()
+	case result.Skipped != "":
+		printLine(t, result.Skipped)
+		t.SkipNow()
+	}
 }
 
 // printLine prints a line to the output of the test as it is, without the
