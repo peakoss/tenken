@@ -27,10 +27,14 @@ func FormatFromEnv() Format {
 		return Format{Line: true}
 	}
 
+	return Format{Color: colorFromEnv()}
+}
+
+func colorFromEnv() bool {
 	forced := os.Getenv("FORCE_COLOR") != "" && os.Getenv("FORCE_COLOR") != "0"
 	plain := os.Getenv("CI") != "" || os.Getenv("TERM") == "dumb"
 
-	return Format{Color: os.Getenv("NO_COLOR") == "" && (forced || !plain)}
+	return os.Getenv("NO_COLOR") == "" && (forced || !plain)
 }
 
 const (

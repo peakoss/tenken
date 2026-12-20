@@ -98,7 +98,7 @@ func TestUnderline(t *testing.T) {
 	}
 }
 
-func TestFormatFromEnv(t *testing.T) { //nolint:paralleltest // t.Setenv changes the environment of the whole process
+func TestColorFromEnv(t *testing.T) { //nolint:paralleltest // t.Setenv changes the environment of the whole process
 	tests := []struct {
 		noColor, ci, forceColor string
 		color                   bool
@@ -116,7 +116,7 @@ func TestFormatFromEnv(t *testing.T) { //nolint:paralleltest // t.Setenv changes
 		t.Setenv("CI", test.ci)
 		t.Setenv("FORCE_COLOR", test.forceColor)
 		t.Setenv("TERM", "xterm-256color")
-		if got := FormatFromEnv().Color; got != test.color {
+		if got := colorFromEnv(); got != test.color {
 			t.Errorf("NO_COLOR=%q CI=%q FORCE_COLOR=%q: color is %v, want %v", test.noColor, test.ci, test.forceColor, got, test.color)
 		}
 	}
