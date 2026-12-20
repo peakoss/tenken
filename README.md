@@ -53,26 +53,7 @@ An application without Laravel Go can import `go.peakoss.com/tenken` alone and r
 
 Run it and see the result of every rule:
 
-```console
-$ go -C tests/arch test
-
-  ✓ database/no-unknown-tables
-  ✓ routes/no-unknown-names
-  ...
-
-  error[handlers/no-unauthorized-changes]: Destroy calls actions.DeletePost without calling auth.Authorize first
-    --> handlers/posts/posts.go:42:12
-     |
-  42 |     if err := actions.DeletePost(r, &post); err != nil {
-     |               ^^^^^^^^^^^^^^^^^^
-
-  51 passed, 1 failed, 0 skipped
-
---- FAIL: TestArch (0.41s)
-FAIL
-exit status 1
-FAIL	app/tests/arch	0.62s
-```
+![The output of go -C tests/arch test: the passing rules, then every violation with its line of source](.github/assets/output.png)
 
 `go test ./...` runs it with your own tests and prints the report when a rule fails. `go test -json` reports every rule as a subtest, with one line per violation, for agents and editors.
 
