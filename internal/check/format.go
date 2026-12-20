@@ -3,6 +3,7 @@ package check
 import (
 	"flag"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -98,9 +99,13 @@ func (a *App) link(v Violation, color bool) string {
 		return text
 	}
 
-	url := "file://" + filepath.ToSlash(filepath.Join(a.root, filepath.FromSlash(v.File)))
+	path := filepath.ToSlash(filepath.Join(a.root, filepath.FromSlash(v.File)))
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	uri := (&url.URL{Scheme: "file", Path: path}).String()
 
-	return "\x1b]8;;" + url + "\x1b\\" + text + "\x1b]8;;\x1b\\"
+	return "\x1b]8;;" + uri + "\x1b\\" + text + "\x1b]8;;\x1b\\"
 }
 
 func (a *App) sourceLine(file string, line int) (string, bool) {
