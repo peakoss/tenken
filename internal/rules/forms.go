@@ -6,7 +6,6 @@ import (
 	"go/types"
 	"reflect"
 	"slices"
-	"strings"
 
 	"golang.org/x/tools/go/types/typeutil"
 
@@ -169,8 +168,8 @@ func unboundFields(pass *check.Pass, form *types.Named, bound map[*types.Var]boo
 	var fields []field
 	for i := range structure.NumFields() {
 		variable := structure.Field(i)
-		name, _, _ := strings.Cut(reflect.StructTag(structure.Tag(i)).Get("json"), ",")
-		if variable.Exported() && !variable.Embedded() && name != "-" && !bound[variable] {
+		skipped := reflect.StructTag(structure.Tag(i)).Get("json") == "-"
+		if variable.Exported() && !variable.Embedded() && !skipped && !bound[variable] {
 			fields = append(fields, field{name: form.Obj().Name() + "." + variable.Name(), at: variable.Pos(), holds: variable.Type(), info: pass.TypesInfo})
 		}
 	}
