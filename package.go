@@ -28,7 +28,7 @@ type PackageRules struct {
 // and "./jobs".
 //
 // The chain of a part has the same rules for the packages of the part, so
-// Events().OnlyImports("time") is the second rule above, and
+// laravel.Events().OnlyImports("time") is the second rule above, and
 // App().NoImportsOf("./billing/...") is the rule for every package.
 func Package(patterns ...string) PackageRules {
 	return PackageRules{patterns: patterns}

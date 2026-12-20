@@ -4,13 +4,13 @@ Tenken has two ways to add rules of your own: the custom rule builder, and your 
 
 ## Custom Rule Builder
 
-Start with a part of a Laravel Go application like `tenken.Models()`, or with `tenken.Package()` and the patterns of your own packages. After that, chain any method to create a custom rule:
+Start with a part of a Laravel Go application like `laravel.Models()`, or with `tenken.Package()` and the patterns of your own packages. After that, chain any method to create a custom rule:
 
 ```go
 func TestArch(t *testing.T) {
 	tenken.Test(t,
-		tenken.Strict(),
-		tenken.Models().NoImportsOf("./handlers/..."),
+		laravel.Strict(),
+		laravel.Models().NoImportsOf("./handlers/..."),
 		tenken.Package("./billing/...").OnlyImportedBy("./actions"),
 	)
 }
@@ -25,7 +25,7 @@ error[models/no-imports-of/handlers]: models should not import app/handlers/post
 
 - `tenken.App()`: every package of the application
 - `tenken.Package(patterns ...string)`: the packages that the patterns match, such as `./billing/...`
-- `tenken.Actions()`, `tenken.Bootstrap()`, `tenken.Commands()`, `tenken.Events()`, `tenken.Factories()`, `tenken.Handlers()`, `tenken.Jobs()`, `tenken.Listeners()`, `tenken.Migrations()`, `tenken.Models()`, `tenken.Policies()` and `tenken.Routes()`: the packages of that part of a Laravel Go application
+- `laravel.Actions()`, `laravel.Bootstrap()`, `laravel.Commands()`, `laravel.Events()`, `laravel.Factories()`, `laravel.Handlers()`, `laravel.Jobs()`, `laravel.Listeners()`, `laravel.Migrations()`, `laravel.Models()`, `laravel.Policies()` and `laravel.Routes()`: the packages of that part of a Laravel Go application
 
 ### Methods
 
@@ -71,7 +71,7 @@ tenken.App().NoCallsTo("fmt.Println", "log.Printf").Hint("log with log/slog")
 No unsigned integers in the models:
 
 ```go
-tenken.Models().NoUsesOf("uint", "uint32", "uint64")
+laravel.Models().NoUsesOf("uint", "uint32", "uint64")
 ```
 
 ## Your Own Rules
@@ -87,6 +87,7 @@ import (
 	"testing"
 
 	"go.peakoss.com/tenken"
+	"go.peakoss.com/tenken/laravel"
 )
 
 var noMapResponses = tenken.Rule{
@@ -103,7 +104,7 @@ var noMapResponses = tenken.Rule{
 
 func TestArch(t *testing.T) {
 	tenken.Test(t,
-		tenken.Strict(),
+		laravel.Strict(),
 		noMapResponses.Except("./handlers/api/legacy"),
 	)
 }

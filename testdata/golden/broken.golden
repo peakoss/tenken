@@ -172,12 +172,7 @@ tools/tools.go:6: tools should not import app/database/factories (only seeders a
 actions/denied.go:20: should read settings in bootstrap or services instead of calling os.Getenv
 
 == app/no-init
-jobs/send_digest.go:20: func init should not be declared: register what it sets up in bootstrap
-
-== app/no-wall-clock
-actions/denied.go:16: should use date.Now(ctx) instead of time.Now
-actions/denied.go:18: should use date.Now(ctx) instead of time.Now
-actions/denied.go:19: should use date.Now(ctx).Sub(t) instead of time.Since
+jobs/send_digest.go:20: func init should not be declared: call what it sets up from main
 
 == app/no-sleep
 actions/denied.go:17: should wait on a timer and ctx.Done(), or dispatch a delayed job, instead of calling time.Sleep
@@ -189,12 +184,6 @@ actions/denied.go:29: should return an error instead of calling os.Exit
 == app/no-background-context
 actions/denied.go:25: should pass on the caller's context instead of calling context.Background
 
-== app/no-http-client
-actions/denied.go:22: should use go.laravel.com/httpclient instead of http.Get
-
-== app/no-exec
-actions/denied.go:25: should use go.laravel.com/process instead of exec.CommandContext
-
 == app/no-weak-crypto
 actions/tokens.go:5: actions should not import crypto/md5: use crypto/sha256, or hash/fnv when it only compares values
 actions/tokens.go:6: actions should not import crypto/sha1: use crypto/sha256, or hash/fnv when it only compares values
@@ -204,6 +193,17 @@ actions/tokens.go:8: actions should not import math/rand/v2: use crypto/rand
 
 == app/no-unsafe
 actions/tokens.go:9: actions should not import unsafe
+
+== app/no-wall-clock
+actions/denied.go:16: should use date.Now(ctx) instead of time.Now
+actions/denied.go:18: should use date.Now(ctx) instead of time.Now
+actions/denied.go:19: should use date.Now(ctx).Sub(t) instead of time.Since
+
+== app/no-http-client
+actions/denied.go:22: should use go.laravel.com/httpclient instead of http.Get
+
+== app/no-exec
+actions/denied.go:25: should use go.laravel.com/process instead of exec.CommandContext
 
 == actions/only-functions
 actions/archiver.go:14: method Archiver.Handle should be a function

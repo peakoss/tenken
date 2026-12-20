@@ -9,6 +9,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"go.peakoss.com/tenken/internal/check"
+	"go.peakoss.com/tenken/internal/hooks"
 )
 
 // A Rule is one thing that must hold for the application's code. Check runs
@@ -179,4 +180,26 @@ func (c chain) except(patterns []string) chain {
 
 func (c chain) hint(hint string) chain {
 	return c.changeLast(func(rule Rule) Rule { return rule.Hint(hint) })
+}
+
+// checks returns the rules as the application checks them.
+func checks(rules []Rule) []check.Rule {
+	checks := make([]check.Rule, len(rules))
+	for i := range rules {
+		checks[i] = rules[i].check()
+	}
+
+	return checks
+}
+
+// init sets the hooks that package laravel builds its rules with.
+//
+//nolint:gochecknoinits // tenken sets its hooks as it initializes, like the packages of the framework
+func init() {
+	hooks.Set(hooks.Hooks[Rule, PackageRules]{
+		Rule:   builtin,
+		Part:   part,
+		With:   PackageRules.with,
+		Checks: checks,
+	})
 }

@@ -71,7 +71,7 @@ run = [
 
 [tasks."test:update"]
 description = "Rewrite the golden files with what the rules report now"
-run = "go test -count=1 . -update"
+run = "go test -count=1 ./laravel -update"
 
 [tasks.app]
 description = "Run Tenken on an application in testdata"

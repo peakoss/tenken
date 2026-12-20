@@ -7,19 +7,13 @@ import (
 // AppRules is the chain of rules that [App] starts.
 type AppRules struct{ PackageRules }
 
+// App starts a chain of rules about every package of the application.
 func App() AppRules { return AppRules{} }
 
 // NoInit adds app/no-init: no package declares an init function, which runs
 // before the application is configured and in an order nobody chose.
 func (a AppRules) NoInit() AppRules {
 	return AppRules{a.add(rules.AppNoInit())}
-}
-
-// NoWallClock adds app/no-wall-clock: nothing calls time.Now, or time.Since
-// and time.Until, which call it. date.Now(ctx) reads the clock, so a test can
-// travel in time.
-func (a AppRules) NoWallClock() AppRules {
-	return AppRules{a.add(rules.AppNoWallClock())}
 }
 
 // NoSleep adds app/no-sleep: nothing outside main calls time.Sleep, which
@@ -50,19 +44,6 @@ func (a AppRules) NoBackgroundContext() AppRules {
 	return AppRules{a.add(rules.AppNoBackgroundContext())}
 }
 
-// NoHTTPClient adds app/no-http-client: nothing calls http.Get, http.Head,
-// http.Post or http.PostForm or uses http.DefaultClient. The httpclient
-// package of the framework makes requests that a test can fake.
-func (a AppRules) NoHTTPClient() AppRules {
-	return AppRules{a.add(rules.AppNoHTTPClient())}
-}
-
-// NoExec adds app/no-exec: nothing calls exec.Command or exec.CommandContext.
-// The process package of the framework runs programs that a test can fake.
-func (a AppRules) NoExec() AppRules {
-	return AppRules{a.add(rules.AppNoExec())}
-}
-
 // NoWeakCrypto adds app/no-weak-crypto: nothing imports crypto/md5,
 // crypto/sha1, crypto/des or crypto/rc4. A hash that must be secure is
 // crypto/sha256. One that only compares values, such as settings before and
@@ -71,9 +52,8 @@ func (a AppRules) NoWeakCrypto() AppRules {
 	return AppRules{a.add(rules.AppNoWeakCrypto())}
 }
 
-// NoMathRand adds app/no-math-rand: nothing outside database, where factories
-// and seeders make up data, imports math/rand, whose numbers can be
-// predicted. Tokens and codes come from crypto/rand.
+// NoMathRand adds app/no-math-rand: nothing imports math/rand, whose numbers
+// can be predicted. Tokens and codes come from crypto/rand.
 func (a AppRules) NoMathRand() AppRules {
 	return AppRules{a.add(rules.AppNoMathRand())}
 }
@@ -107,11 +87,9 @@ func (a AppRules) NoImportsOf(paths ...string) AppRules {
 
 // All adds every built-in rule of the chain.
 func (a AppRules) All() AppRules {
-	all := App().NoInit().
-		NoWallClock().NoSleep().NoPrint().NoExit().NoBackgroundContext().NoHTTPClient().NoExec().
-		NoWeakCrypto().NoMathRand().NoUnsafe()
+	all := App().NoInit().NoSleep().NoPrint().NoExit().NoBackgroundContext().NoWeakCrypto().NoMathRand().NoUnsafe()
 
-	return AppRules{a.with(all.rules...)}
+	return AppRules{a.with(all.Rules()...)}
 }
 
 // Hint adds a hint, such as what to use instead, to what the rules added by

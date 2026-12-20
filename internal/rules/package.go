@@ -1,7 +1,7 @@
-// Package rules holds every rule of Tenken. A rule is a function that returns
-// a [check.Rule], named after the part of the application it is about and
-// what it bans, such as MigrationsNoMalformedNames for
-// migrations/no-malformed-names.
+// Package rules holds the rules of Tenken for any Go application, and the
+// custom rules that every other rule is built from. A rule is a function that
+// returns a [check.Rule], named after the part of the application it is about
+// and what it bans, such as AppNoInit for app/no-init.
 package rules
 
 import (
@@ -15,14 +15,11 @@ import (
 	"go.peakoss.com/tenken/internal/check"
 )
 
-// The custom rules, which the rules about the parts of an application are built
-// from.
-
 // NoImportsOf returns a rule that the packages import none of the denied
 // packages.
 func NoImportsOf(name string, patterns []string, denied ...string) check.Rule {
 	return check.Rule{Name: name, Scope: patterns, Check: func(pass *check.Pass) {
-		for _, spec := range imports(pass) {
+		for _, spec := range Imports(pass) {
 			imported := check.ImportPath(spec)
 			if slices.ContainsFunc(denied, func(pattern string) bool { return pass.Imports(pattern, imported) }) {
 				pass.Reportf(spec.Pos(), "%s should not import %s", pass.Name(), imported)
@@ -35,7 +32,7 @@ func NoImportsOf(name string, patterns []string, denied ...string) check.Rule {
 // and the allowed packages alone.
 func OnlyImports(name string, patterns []string, allowed ...string) check.Rule {
 	return check.Rule{Name: name, Scope: patterns, Check: func(pass *check.Pass) {
-		for _, spec := range imports(pass) {
+		for _, spec := range Imports(pass) {
 			imported := check.ImportPath(spec)
 			first, _, _ := strings.Cut(imported, "/")
 			standard := !strings.Contains(first, ".") && !pass.Inside(imported)
@@ -55,7 +52,7 @@ func OnlyImportedBy(name string, patterns []string, who string, importers ...str
 				continue
 			}
 
-			for _, spec := range imports(pass) {
+			for _, spec := range Imports(pass) {
 				imported := check.ImportPath(spec)
 				if imported == pass.Pkg.Path() || !slices.ContainsFunc(patterns, func(target string) bool { return pass.Imports(target, imported) }) {
 					continue
@@ -77,7 +74,7 @@ func NoUsesOf(name, format string, names ...string) check.Rule {
 	denied := symbols(names)
 
 	return check.Rule{Name: name, Needs: denied, Check: func(pass *check.Pass) {
-		denyUses(pass, denied, format)
+		DenyUses(pass, denied, format)
 	}}
 }
 
@@ -106,7 +103,7 @@ func NoCallsTo(name string, names ...string) check.Rule {
 		},
 		Check: func(pass *check.Pass) {
 			functions := slices.DeleteFunc(slices.Clone(denied), func(s check.Symbol) bool { return !isFunction(pass.Run(), s) })
-			denyUses(pass, functions, "%s should not be called")
+			DenyUses(pass, functions, "%s should not be called")
 		},
 	}
 }
@@ -120,7 +117,9 @@ func symbols(names []string) []check.Symbol {
 	return parsed
 }
 
-func denyUses(pass *check.Pass, denied []check.Symbol, format string) {
+// DenyUses reports every use of the denied symbols with format, which has %s
+// for the symbol.
+func DenyUses(pass *check.Pass, denied []check.Symbol, format string) {
 	for _, file := range pass.Files {
 		for _, use := range check.Uses(pass.TypesInfo, file) {
 			if slices.Contains(denied, use.Symbol) {
@@ -130,26 +129,8 @@ func denyUses(pass *check.Pass, denied []check.Symbol, format string) {
 	}
 }
 
-// dependents are the parts of an application that use the models and the
-// events, which import none of them.
-var dependents = []string{"actions", "bootstrap", "commands", "database", "handlers", "jobs", "listeners", "policies", "routes", "services"}
-
-// layer returns the patterns of the directories and the HTTP packages of the
-// framework, which a package below them imports none of.
-func layer(directories ...string) []string {
-	patterns := slices.Clone(frameworkHTTP)
-	for _, directory := range directories {
-		patterns = append(patterns, "./"+directory+"/...")
-	}
-
-	return patterns
-}
-
-func noHTTP(part string) check.Rule {
-	return NoImportsOf(part+"/no-http", []string{"./" + part + "/..."}, layer("bootstrap", "handlers", "routes")...)
-}
-
-func imports(pass *check.Pass) []*ast.ImportSpec {
+// Imports returns the imports of every file of the package.
+func Imports(pass *check.Pass) []*ast.ImportSpec {
 	var specs []*ast.ImportSpec
 	for _, file := range pass.Files {
 		specs = append(specs, file.Imports...)
@@ -163,7 +144,7 @@ func NoInit(name string, patterns []string) check.Rule {
 	return check.Rule{Name: name, Scope: patterns, Check: func(pass *check.Pass) {
 		for _, function := range check.Functions(pass.Files) {
 			if function.Recv == nil && function.Name.Name == "init" {
-				pass.Reportf(function.Name.Pos(), "func init should not be declared: register what it sets up in bootstrap")
+				pass.Reportf(function.Name.Pos(), "func init should not be declared: call what it sets up from main")
 			}
 		}
 	}}

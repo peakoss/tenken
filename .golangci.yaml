@@ -89,7 +89,7 @@ linters:
           - lll
           - maintidx
           - wrapcheck
-      - path: ^[a-z]+\.go$
+      - path: ^(laravel/)?[a-z]+\.go$
         linters:
           - dupl # every chain of rules has the same All and Except
 

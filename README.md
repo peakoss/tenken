@@ -20,7 +20,7 @@ A strict `AGENTS.md` is followed by AI agents, most of the time. A test or lint 
 - ✅ Nothing Forgotten: A migration, job, listener or command that is not registered fails the test
 - ✅ Clean Architecture: Resourceful handlers, validated input and the action pattern
 - ✅ Just a Test: No binary, no configuration file, no CI step
-- ✅ Fully Configurable: Four presets, 53 rules and exemptions (many more coming soon)
+- ✅ Fully Configurable: Six presets, 53 rules and exemptions (many more coming soon)
 - ✅ Custom Rule Builder: Create any custom lint rule you see fit with the built-in fluent rule builder (more coming soon)
 
 ## Getting Started
@@ -41,12 +41,15 @@ import (
 	"testing"
 
 	"go.peakoss.com/tenken"
+	"go.peakoss.com/tenken/laravel"
 )
 
 func TestArch(t *testing.T) {
-	tenken.Test(t, tenken.Strict(), tenken.ActionPattern())
+	tenken.Test(t, laravel.Strict(), laravel.ActionPattern())
 }
 ```
+
+An application without Laravel Go can import `go.peakoss.com/tenken` alone and run `tenken.Strict()` for basic linting.
 
 Run it and see the result of every rule:
 
@@ -75,19 +78,21 @@ FAIL	app/tests/arch	0.62s
 
 ## Presets
 
-| Preset                   | Rules | Best For                                                       |
-| ------------------------ | ----- | -------------------------------------------------------------- |
-| `tenken.Essentials()`    | 14    | Every Laravel Go application, with the conventions of the docs |
-| `tenken.Security()`      | 10    | Just the security rules of a Laravel Go application            |
-| `tenken.Strict()`        | 44    | Laravel Go applications with strict conventions (recommended)  |
-| `tenken.ActionPattern()` | 8     | Laravel Go applications that use the action pattern            |
+| Preset                    | Rules | Best For                                                       |
+| ------------------------- | ----- | -------------------------------------------------------------- |
+| `laravel.Essentials()`    | 14    | Every Laravel Go application, with the conventions of the docs |
+| `laravel.Security()`      | 10    | Just the security rules of a Laravel Go application            |
+| `laravel.Strict()`        | 44    | Laravel Go applications with strict conventions (recommended)  |
+| `laravel.ActionPattern()` | 8     | Laravel Go applications that use the action pattern            |
+| `tenken.Security()`       | 3     | Just the security rules of any Go application                  |
+| `tenken.Strict()`         | 7     | Any Go application with strict conventions                     |
 
-`Strict` includes `Essentials` and `Security`.
+A preset of `laravel` holds the preset of `tenken` with the same name. `Strict` includes `Essentials` and `Security`.
 
 If you are using the action pattern, add `ActionPattern` to it:
 
 ```go
-tenken.Test(t, tenken.Strict(), tenken.ActionPattern())
+tenken.Test(t, laravel.Strict(), laravel.ActionPattern())
 ```
 
 ## Configuration
@@ -95,9 +100,9 @@ tenken.Test(t, tenken.Strict(), tenken.ActionPattern())
 A rule is named for what it bans. Change a preset with `With`, `Without` or `Except`:
 
 ```go
-tenken.Test(t, tenken.Strict().
+tenken.Test(t, laravel.Strict().
 	With(tenken.App().NoPrint()).
-	Without(tenken.App().NoWallClock()).
+	Without(laravel.App().NoWallClock()).
 	Except("./internal/legacy/..."),
 )
 ```
@@ -112,9 +117,9 @@ Or pick each rule yourself:
 
 ```go
 tenken.Test(t,
-	tenken.Handlers().NoUnauthorizedChanges().NoMassAssignment(),
-	tenken.Models().NoExposedSecrets(),
-	tenken.Forms().NoUnboundedStrings().Except("./handlers/webhooks"),
+	laravel.Handlers().NoUnauthorizedChanges().NoMassAssignment(),
+	laravel.Models().NoExposedSecrets(),
+	laravel.Forms().NoUnboundedStrings().Except("./handlers/webhooks"),
 )
 ```
 
@@ -125,9 +130,9 @@ Check out the [rules](docs/rules.md) documentation for more details.
 Custom rules allow you to create any rule you can imagine:
 
 ```go
-tenken.Test(t, tenken.Strict(),
+tenken.Test(t, laravel.Strict(),
 	tenken.App().NoCallsTo("fmt.Println").Hint("log with log/slog"),
-	tenken.Models().NoImportsOf("./handlers/..."),
+	laravel.Models().NoImportsOf("./handlers/..."),
 	tenken.Package("./billing/...").OnlyImportedBy("./actions"),
 )
 ```
